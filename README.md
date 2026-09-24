@@ -1,1 +1,1 @@
-> Contributors: Victor Ehrenmüller-Jensen
+> Contributors: Victor Ehrenmüller-Jensen, Paul Stolz
