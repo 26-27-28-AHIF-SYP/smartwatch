@@ -164,3 +164,26 @@ Das Spiel wird gegen einen einfachen KI-Gegner oder lokal (wenn später erweiter
 - **Deep Sleep (nur RTC & Interrupts):** ca. 0,1 - 0,5 mA
 - **Rechnung:** Bei 350 mAh Akku und einem Mix aus 10% aktiver Zeit und 90% Sleep/Idle ist eine Laufzeit von > 24 Stunden realistisch.
 
+
+## 6. Systemarchitektur
+
+### 6.1 Hardware-Aufbau (Deployment)
+
+<!-- BILD: Hier würde ein Hardware-Blockschaltbild / Deployment Diagram passen, das den ESP32-S3, das Display, den Akku, den Vibrationsmotor, das Magnetometer und die RTC mit ihren Verbindungen (I2C, SPI, GPIO) zeigt. -->
+
+Die Hardware besteht aus dem zentralen ESP32-S3. 
+- **I2C-Bus:** QMI8658 (IMU), QMC5883L (Magnetometer), DS1307 (RTC).
+- **SPI-Bus:** Waveshare LCD (Display & Touch).
+- **GPIO:** Vibrationsmotor (PWM/Transistor), Akku-Lade-Status-Pins.
+
+### 6.2 Software-Architektur & Datenmodell
+
+<!-- BILD: Hier würde ein Klassendiagramm oder eine Software-Architektur-Grafik passen (z.B. FreeRTOS Tasks, LVGL UI Layer, Sensor-Abstraktion, BLE-Stack). -->
+
+- **OS:** FreeRTOS (Task für UI, Task für Sensorik, Task für BLE).
+- **UI Framework:** LVGL (Light and Versatile Graphics Library) für das runde Display.
+- **Datenmodell (Structs):** 
+  - `WatchSettings` (Darkmode, aktives Ziffernblatt, Helligkeit)
+  - `AlarmConfig` (Zeit, Wiederholung, aktiv)
+  - `FitnessData` (Tageswerte für Schritte, Distanz)
+  - `BLEPayload` (Struktur für Wetter, Zeit-Sync vom Handy)
