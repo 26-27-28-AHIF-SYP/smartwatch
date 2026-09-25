@@ -141,3 +141,26 @@ Das Spiel wird gegen einen einfachen KI-Gegner oder lokal (wenn später erweiter
 - **Ergonomie:** Das 3D-gedruckte Gehäuse und das Armband (20/22 mm) müssen angenehm am Handgelenk sitzen und alltagstauglich sein.
 - **Zuverlässigkeit:** Die RTC (DS1307) muss die Zeit auch im Deep-Sleep oder bei kurzer Trennung vom Akku korrekt halten.
 
+
+## 5. Mengengerüst
+
+### 5.1 Speicherbedarf (Flash & RAM)
+
+- **Firmware & Code:** ca. 1,5 - 2 MB (ESP-IDF/Arduino, BLE-Stack, Sensor-Treiber)
+- **UI-Assets (LVGL):** ca. 1 - 2 MB (Bilder für Ziffernblätter, Icons, Schriften)
+- **Gesamt Flash:** ca. 3 - 4 MB (Das Waveshare Board bietet ausreichend Flash, z.B. 8MB oder 16MB)
+- **RAM:** LVGL und BLE-Stack benötigen ca. 100-150 KB RAM dynamisch.
+
+### 5.2 Datenmenge für Tracking
+
+- **Schrittdaten:** ca. 20 Bytes pro Tag (Datum, Schritte, Distanz, aktive Minuten).
+- **Speicherung:** Bei 30 Tagen Historie = ca. 600 Bytes.
+- **Gesamt:** Vernachlässigbar klein, wird im EEPROM / internen Flash (mit Wear-Leveling) gespeichert.
+
+### 5.3 Energieverbrauch & Akkulaufzeit
+
+- **Aktiver Modus (Display an, Sensoren lesen):** ca. 60 - 100 mA
+- **Display aus / Idle:** ca. 10 - 20 mA
+- **Deep Sleep (nur RTC & Interrupts):** ca. 0,1 - 0,5 mA
+- **Rechnung:** Bei 350 mAh Akku und einem Mix aus 10% aktiver Zeit und 90% Sleep/Idle ist eine Laufzeit von > 24 Stunden realistisch.
+
