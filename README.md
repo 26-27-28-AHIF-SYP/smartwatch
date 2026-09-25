@@ -204,3 +204,14 @@ Die Hardware besteht aus dem zentralen ESP32-S3.
 
 **Gesamtpreis geschätzt: ca. 74,10 € – 82,10 €** (zzgl. 3D-Druck Material)
 
+---
+
+## Software-Architektur
+
+Die Software wird komplett selbst in C/C++ (unter Verwendung von Arduino-Framework oder ESP-IDF) entwickelt. 
+
+- **UI-Layer:** LVGL wird genutzt, um die runden Ziffernblätter, Menüs und das Tic-Tac-Toe-Spiel zu rendern. Touch-Events werden über den integrierten Controller des Displays abgegriffen.
+- **Sensor-Layer:** Treiber für I2C-Sensoren (IMU, Magnetometer, RTC). Der IMU wird im Interrupt- oder Polling-Modus für die Schritterkennung (Pedometer-Algorithmus) ausgelesen.
+- **Power-Management:** Implementierung von Deep-Sleep-Strategien. Das Display wird abgeschaltet, der ESP32 geht in den Light- oder Deep-Sleep und wird durch den Touch-Interrupt oder einen RTC-Alarm (DS1307) wieder geweckt.
+- **Konnektivität:** BLE (Bluetooth Low Energy) Stack. Die Uhr agiert als BLE-Peripheral. Ein Companion-Script oder eine App auf dem Handy (z.B. über Gadgetbridge oder eine Custom-App) sendet als BLE-Central die Uhrzeit und Wetterdaten.
+
