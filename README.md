@@ -84,3 +84,51 @@ Ein Schrittzähler zählt die täglichen Schritte. Beim Tracking werden Schritte
 
 Implementierung eines einfachen Spiels (Tic Tac Toe) zur Unterhaltung.
 
+
+## 3. Funktionale Anforderungen 
+
+Die Smartwatch agiert als eigenständiges Gerät mit einer optionalen Companion-App (oder generischen BLE-Verbindung) auf dem Handy.
+
+<!-- BILD: Hier würde ein Use-Case-Diagramm (UCD) der Smartwatch-Funktionen passen -->
+
+### 3.1 Ziffernblatt & Menüsteuerung
+
+User: wearer (Träger)
+
+Auf dem Hauptbildschirm wird das aktive Ziffernblatt (Uhrzeit, Datum, Akku) angezeigt.
+Durch Wischen nach links/rechts oder Tippen auf das Display wird das Menü aufgerufen.
+Der Nutzer kann zwischen verschiedenen Ziffernblättern (digital/analog) und Lightmode & Darkmode wechseln.
+
+### 3.2 Zeit-Funktionen (Wecker, Timer, Stoppuhr)
+
+User: wearer
+
+Im Menü gibt es eigene Unterpunkte für Wecker, Timer und Stoppuhr.
+Der Nutzer kann mehrere Weckzeiten einstellen und die Schlummerfunktion (Snooze) nutzen.
+Der Vibrationsmotor triggert bei Ablauf eines Timers oder Weckers.
+Die Stoppuhr unterstützt das Speichern von Rundenzeiten.
+
+### 3.3 Handy-Verbindung & Sync
+
+User: wearer / companion app
+
+Die Uhr sucht automatisch nach dem gekoppelten Handy (BLE).
+Der Verbindungsstatus wird auf dem Ziffernblatt angezeigt.
+Bei erfolgreicher Verbindung werden Uhrzeit (via RTC/Handy), Wetter und Temperatur synchronisiert und auf dem Display angezeigt.
+
+### 3.4 Fitness-Tracking & Kompass
+
+User: wearer
+
+Der Bewegungssensor (QMI8658) wird kontinuierlich (im energiesparenden Intervall) ausgelesen, um Schritte zu zählen.
+Die Daten (Schritte, Distanz, aktive Minuten) werden im internen Speicher über mehrere Tage hinweg aufgezeichnet.
+Das Magnetometer-Modul wird ausgelesen, um die Himmelsrichtung auf einem Kompass-UI anzuzeigen.
+
+### 3.5 Spiel (Tic Tac Toe)
+
+User: wearer
+
+Ein Menüpunkt startet das Tic Tac Toe Spiel.
+Die Eingabe erfolgt über das Touchdisplay.
+Das Spiel wird gegen einen einfachen KI-Gegner oder lokal (wenn später erweitert) gespielt.
+
