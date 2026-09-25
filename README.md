@@ -238,3 +238,4 @@ Falls die Kernfunktionen erfolgreich umgesetzt werden und noch Zeit im Projektpl
 - **Cloud-Sync / Dashboard:** Export der Fitness- und Schlafdaten an ein lokales Web-Dashboard oder eine Datenbank, um Langzeitverläufe detaillierter und auf einem größeren Bildschirm auswerten zu können.
 - **OTA-Updates (Over-The-Air):** Implementierung einer Funktion, um die Firmware der Smartwatch drahtlos über WLAN oder Bluetooth zu aktualisieren, ohne die Uhr öffnen oder per Kabel anschließen zu müssen.
 
+> Contributors: Victor Ehrenmüller-Jensen, Paul Stolz, Elena Mayer, Annika Neuhauser
