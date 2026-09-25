@@ -132,3 +132,12 @@ Ein Menüpunkt startet das Tic Tac Toe Spiel.
 Die Eingabe erfolgt über das Touchdisplay.
 Das Spiel wird gegen einen einfachen KI-Gegner oder lokal (wenn später erweitert) gespielt.
 
+
+## 4. Nicht-funktionale Anforderungen
+
+- **Akkulaufzeit:** Die Uhr muss mit einer 350 mAh Ladung mindestens 24 Stunden im normalen Mixed-Use-Betrieb überstehen.
+- **Energiesparen:** Das System muss in den Deep-Sleep-Modus wechseln, wenn das Display aus ist. Der Stromverbrauch im Sleep-Modus muss im Mikroampere-Bereich liegen.
+- **UI-Performance:** Touch-Inputs müssen ohne merkliche Latenz (< 100ms) verarbeitet werden.
+- **Ergonomie:** Das 3D-gedruckte Gehäuse und das Armband (20/22 mm) müssen angenehm am Handgelenk sitzen und alltagstauglich sein.
+- **Zuverlässigkeit:** Die RTC (DS1307) muss die Zeit auch im Deep-Sleep oder bei kurzer Trennung vom Akku korrekt halten.
+
