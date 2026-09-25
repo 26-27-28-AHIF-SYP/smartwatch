@@ -50,3 +50,37 @@ Kommerzielle Smartwatches sind in der Regel geschlossene Systeme. Man kann weder
   Die Basis-Hardware (z.B. ein ESP32-S3-Board mit rundem Touchdisplay) ist mit rund 30 Euro sehr günstig und offen für Erweiterungen.
 - **Lerneffekt**
   Durch das Projekt wird hardwarenahe Programmierung, Bluetooth-Kommunikation und das Gestalten von Benutzeroberflächen (UI) auf einem Mikrocontroller erlernt.
+
+
+  ## 2. Zielsetzung
+
+<!-- BILD: Hier würde eine Mindmap der Smartwatch-Funktionen passen -->
+
+#### 2.1. Hardware
+
+Die Uhr wird aus einem ESP32-S3-Board mit rundem Touchdisplay, Akku, Vibrationsmotor und Magnetometer aufgebaut. Alles wird in ein selbst entworfenes, 3D-gedrucktes Gehäuse mit Armband eingebaut. Die Uhr soll mit einer Akkuladung mindestens einen Tag durchhalten.
+
+#### 2.2. Uhrzeit und Anzeige
+
+Im Mittelpunkt steht das Ziffernblatt. Es zeigt Uhrzeit, Datum und Akkustand an. Es gibt mehrere Ziffernblätter (digital und analog), zwischen denen man wählen kann. Ein Darkmode wechselt von einem hellen Standard-modus auf einen dunklen Modus.
+
+#### 2.3. Menüsystem
+
+Über ein Menü mit Symbolen erreicht man alle Funktionen. Bedient wird per Wischen und Tippen auf dem Touchdisplay.
+
+#### 2.4. Zeit-Funktionen
+
+Wecker mit mehreren Weckzeiten und Schlummerfunktion. Timer mit einstellbarer Dauer und Stoppuhr mit Rundenzeiten.
+
+#### 2.5. Verbindung mit dem Handy
+
+Die Uhr verbindet sich per Bluetooth mit dem Handy und zeigt an, ob sie verbunden ist. Vom Handy bekommt sie die genaue Uhrzeit sowie Wetter und Temperatur.
+
+#### 2.6. Fitness und Sensoren
+
+Ein Schrittzähler zählt die täglichen Schritte. Beim Tracking werden Schritte, Distanz und aktive Minuten über mehrere Tage aufgezeichnet. Ein Kompass zeigt die Himmelsrichtungen an.
+
+#### 2.7. Spiel
+
+Implementierung eines einfachen Spiels (Tic Tac Toe) zur Unterhaltung.
+
