@@ -33,3 +33,20 @@
 
 - [Hardware-Komponenten](#hardware-komponenten)
 - [Software-Architektur](#software-architektur)
+
+---
+
+## 1. Ausgangslage
+
+#### 1.1. Ist-Situation
+
+Kommerzielle Smartwatches sind in der Regel geschlossene Systeme. Man kann weder einsehen noch ändern, wie ihre Software im Hintergrund funktioniert. Zudem sind die Funktionen oft starr: Viele Features, die bei gekauften Uhren vorhanden sind, nutzt man nie, während andere, persönlich wichtige Funktionen fehlen. Die Hardware ist zudem oft teuer und nicht für eigene Erweiterungen gedacht.
+
+#### 1.2. Verbesserungspotenziale
+
+- **Open Source & Transparenz**
+  Eigene Software bedeutet volle Kontrolle. Man kann genau das implementieren, was man selbst benötigt, und versteht, wie die Hardware angesprochen wird.
+- **Kosten & Hardware**
+  Die Basis-Hardware (z.B. ein ESP32-S3-Board mit rundem Touchdisplay) ist mit rund 30 Euro sehr günstig und offen für Erweiterungen.
+- **Lerneffekt**
+  Durch das Projekt wird hardwarenahe Programmierung, Bluetooth-Kommunikation und das Gestalten von Benutzeroberflächen (UI) auf einem Mikrocontroller erlernt.
