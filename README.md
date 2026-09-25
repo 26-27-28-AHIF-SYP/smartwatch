@@ -215,3 +215,26 @@ Die Software wird komplett selbst in C/C++ (unter Verwendung von Arduino-Framewo
 - **Power-Management:** Implementierung von Deep-Sleep-Strategien. Das Display wird abgeschaltet, der ESP32 geht in den Light- oder Deep-Sleep und wird durch den Touch-Interrupt oder einen RTC-Alarm (DS1307) wieder geweckt.
 - **Konnektivität:** BLE (Bluetooth Low Energy) Stack. Die Uhr agiert als BLE-Peripheral. Ein Companion-Script oder eine App auf dem Handy (z.B. über Gadgetbridge oder eine Custom-App) sendet als BLE-Central die Uhrzeit und Wetterdaten.
 
+---
+
+## Erweiterungsmöglichkeiten (Zukunftsausblick)
+
+Falls die Kernfunktionen erfolgreich umgesetzt werden und noch Zeit im Projektplan bleibt, sind folgende Erweiterungen geplant oder denkbar:
+
+### Hardware-Erweiterungen
+- **Herzfrequenzsensor:** Anbindung eines optischen PPG-Sensors (z.B. MAX30102 via I2C) zur Pulsmessung in Ruhe und bei Aktivität.
+- **Schlaftracking:** Kombination aus Bewegungssensor (IMU) und Herzfrequenz zur Analyse der Schlafqualität, Schlafphasen und des allgemeinen Schlafrythmus (auch mit Tiefschlafsmessung beim Weckereinbaubar) .
+- **Physische Tasten:** Ergänzung von 1-3 Hardware-Buttons als Fallback oder für Schnellaktionen (z.B. Wecker stummschalten, Taschenlampe), da Touchscreens bei Schweiß oder Nässe am Handgelenk schwerer bedienbar sind.
+- **NFC-Modul:** Anbindung eines NFC-Readers (z.B. PN532) für einfache Zugangskontrollen, das Auslesen von Tags oder Bezahlfunktionen (in späteren Ausbaustufen).
+
+### Software- & Feature-Erweiterungen
+- **Erweiterte Spiele:** Neben *Tic Tac Toe* weitere kleine Spiele wie *Snake*, *Pong* oder *2048*, die über das Touchdisplay oder (falls vorhanden) physische Buttons gesteuert werden.
+- **Smartphone-Benachrichtigungen:** Weiterleitung von Anrufen, SMS oder App-Nachrichten vom Handy auf die Uhr via Bluetooth (BLE).
+- **Custom Watchfaces:** Möglichkeit, eigene Ziffernblätter (Bilder/Assets) über die Bluetooth-Verbindung vom Handy auf die Uhr zu laden und zu speichern.
+- **Smart-Home-Steuerung:** Einfaches Schalten von kompatiblen Geräten (z.B. via BLE oder WiFi-Relay) direkt vom Handgelenk aus.
+
+### Konnektivität & Datenanalyse
+- **GPS / Route-Tracking:** Kopplung mit dem GPS des Smartphones, um Lauf- oder Radstrecken aufzuzeichnen und auf der Uhr anzuzeigen.
+- **Cloud-Sync / Dashboard:** Export der Fitness- und Schlafdaten an ein lokales Web-Dashboard oder eine Datenbank, um Langzeitverläufe detaillierter und auf einem größeren Bildschirm auswerten zu können.
+- **OTA-Updates (Over-The-Air):** Implementierung einer Funktion, um die Firmware der Smartwatch drahtlos über WLAN oder Bluetooth zu aktualisieren, ohne die Uhr öffnen oder per Kabel anschließen zu müssen.
+
