@@ -187,3 +187,20 @@ Die Hardware besteht aus dem zentralen ESP32-S3.
   - `AlarmConfig` (Zeit, Wiederholung, aktiv)
   - `FitnessData` (Tageswerte für Schritte, Distanz)
   - `BLEPayload` (Struktur für Wetter, Zeit-Sync vom Handy)
+
+---
+
+## Hardware-Komponenten
+
+| Komponente | Zweck | ca. Preis |
+| :--- | :--- | :--- |
+| Waveshare ESP32-S3-Touch-LCD-1.28 | Prozessor mit WLAN und Bluetooth, rundes 1,28"-Touchdisplay (240×240), Bewegungssensor QMI8658, Akku-Ladeschaltung | 36,00 € |
+| LiPo-Akku 3,7 V, ca. 350 mAh, MX1.25-Stecker | Stromversorgung | 3,90 € |
+| Vibrationsmotor 10 mm (Münztyp) | Vibration bei Wecker, Timer, Nachrichten | 3,20 € |
+| Magnetometer-Modul (QMC5883L oder LIS3MDL) | Kompass, da der Bewegungssensor kein Magnetfeld misst | 12,80 € |
+| 3D-gedrucktes Gehäuse und Armband (20/22 mm) | Tragen am Handgelenk | – |
+| Seeed Grove RealTimeClock / RTC (DS1307) | Für die Uhrzeit | 8,20 € |
+| Kleinteile (Litze, Stecker) und Versand | Verbindungen | 10,00–18,00 € |
+
+**Gesamtpreis geschätzt: ca. 74,10 € – 82,10 €** (zzgl. 3D-Druck Material)
+
