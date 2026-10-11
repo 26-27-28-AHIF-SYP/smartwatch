@@ -189,19 +189,6 @@ Filename too long
 
 # 5. Clone the Smartwatch Repository
 
-## Important: Avoid OneDrive
-
-Do **not** clone the repository inside OneDrive if possible.
-
-OneDrive can cause problems with:
-
-- Git
-- CMake
-- MSYS2
-- Long file paths
-- File locking
-- Sync conflicts
-
 Use a short path like:
 
 ```text
@@ -863,7 +850,6 @@ Each teammate should be able to say yes to all of these:
 - [ ] `mingw-w64-x86_64-sdl2` is installed.
 - [ ] `C:\msys64\mingw64\bin` is in PATH.
 - [ ] `git config --global core.longpaths true` was run.
-- [ ] Repository is cloned outside OneDrive.
 - [ ] `simulator/` folder exists inside the repository.
 - [ ] VS Code opened the `simulator/` folder.
 - [ ] CMake kit is set to GCC/MinGW.
