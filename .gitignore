@@ -1,0 +1,32 @@
+# CMake / LVGL PC Simulator Build Artifacts
+build/
+bin/
+cmake-build-debug/
+cmake-build-release/
+*.o
+*.a
+*.so
+*.dll
+*.exe
+*.pdb
+*.ilk
+
+# PlatformIO (For ESP32 Firmware later)
+.pio/
+.pioenvs/
+lib/
+
+
+# OS generated files
+.DS_Store
+.DS_Store?
+Thumbs.db
+desktop.ini
+
+
+# IDE / Editor files
+.vscode/
+*.swp
+*.swo
+*~
+.idea/
