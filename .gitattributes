@@ -1,0 +1,18 @@
+# Bundled third-party libraries.
+# These are vendored dependencies, not project source code to review manually.
+simulator/lvgl/**      linguist-vendored linguist-generated
+simulator/FreeRTOS/**  linguist-vendored linguist-generated
+
+# Safety rules in case build output is ever accidentally added.
+simulator/build/**     linguist-vendored linguist-generated
+simulator/bin/**       linguist-vendored linguist-generated
+
+# Binary files should not be diffed line-by-line.
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.gif   binary
+*.ico   binary
+*.ttf   binary
+*.otf   binary
+*.bin   binary
