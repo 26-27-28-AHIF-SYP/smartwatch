@@ -44,8 +44,8 @@
  **********************/
 
 /* Global variables to hold our UI elements so we can update them later */
-lv_obj_t * time_label;
-lv_obj_t * date_label;
+lv_obj_t *time_label;
+lv_obj_t *date_label;
 
 /**********************
  *      MACROS
@@ -56,52 +56,54 @@ lv_obj_t * date_label;
  **********************/
 
 /* This function runs every 1 second to update the time */
-void time_update_timer_cb(lv_timer_t * timer) {
-    (void)timer; /* Unused */
+void time_update_timer_cb(lv_timer_t *timer)
+{
+  (void)timer; /* Unused */
 
-    /* 1. Get current time from PC (Mocking the DS1307 RTC) */
-    time_t now = time(NULL);
-    struct tm * t = localtime(&now);
+  /* 1. Get current time from PC (Mocking the DS1307 RTC) */
+  time_t now = time(NULL);
+  struct tm *t = localtime(&now);
 
-    /* 2. Format and update Time (e.g., "14:30") */
-    char time_buf[16];
-    strftime(time_buf, sizeof(time_buf), "%H:%M", t);
-    lv_label_set_text(time_label, time_buf);
+  /* 2. Format and update Time (e.g., "14:30") */
+  char time_buf[16];
+  strftime(time_buf, sizeof(time_buf), "%H:%M", t);
+  lv_label_set_text(time_label, time_buf);
 
-    /* 3. Format and update Date (e.g., "Mon, 15 Oct") */
-    char date_buf[32];
-    strftime(date_buf, sizeof(date_buf), "%a, %d %b", t);
-    lv_label_set_text(date_label, date_buf);
+  /* 3. Format and update Date (e.g., "Mon, 15 Oct") */
+  char date_buf[32];
+  strftime(date_buf, sizeof(date_buf), "%a, %d %b", t);
+  lv_label_set_text(date_label, date_buf);
 }
 
 /* This function draws the UI once when the app starts */
-void create_digital_watchface(void) {
-    lv_obj_t * scr = lv_screen_active(); /* Get the current screen (LVGL v9 syntax) */
+void create_digital_watchface(void)
+{
+  lv_obj_t *scr = lv_screen_active(); /* Get the current screen (LVGL v9 syntax) */
 
-    /* --- 1. TIME LABEL --- */
-    time_label = lv_label_create(scr);
-    lv_label_set_text(time_label, "00:00");
-    /* Use a larger built-in font for the time */
-    lv_obj_set_style_text_font(time_label, &lv_font_montserrat_28, 0); 
-    /* Center it, but shift it slightly up (-20 pixels) to leave room for date */
-    lv_obj_align(time_label, LV_ALIGN_CENTER, 0, -20); 
+  /* --- 1. TIME LABEL --- */
+  time_label = lv_label_create(scr);
+  lv_label_set_text(time_label, "00:00");
+  /* Use a larger built-in font for the time */
+  lv_obj_set_style_text_font(time_label, &lv_font_montserrat_28, 0);
+  /* Center it, but shift it slightly up (-20 pixels) to leave room for date */
+  lv_obj_align(time_label, LV_ALIGN_CENTER, 0, -20);
 
-    /* --- 2. DATE LABEL --- */
-    date_label = lv_label_create(scr);
-    lv_label_set_text(date_label, "Loading...");
-    lv_obj_set_style_text_font(date_label, &lv_font_montserrat_14, 0);
-    /* Center it, shift it down (+30 pixels) */
-    lv_obj_align(date_label, LV_ALIGN_CENTER, 0, 30);
+  /* --- 2. DATE LABEL --- */
+  date_label = lv_label_create(scr);
+  lv_label_set_text(date_label, "Loading...");
+  lv_obj_set_style_text_font(date_label, &lv_font_montserrat_14, 0);
+  /* Center it, shift it down (+30 pixels) */
+  lv_obj_align(date_label, LV_ALIGN_CENTER, 0, 30);
 
-    /* --- 3. BATTERY LABEL (Mocked) --- */
-    lv_obj_t * batt_label = lv_label_create(scr);
-    lv_label_set_text(batt_label, "85%");
-    /* TOP_MID keeps it in the safe zone of the round screen! */
-    lv_obj_align(batt_label, LV_ALIGN_TOP_MID, 0, 10); 
+  /* --- 3. BATTERY LABEL (Mocked) --- */
+  lv_obj_t *batt_label = lv_label_create(scr);
+  lv_label_set_text(batt_label, "85%"); // temp hardcoded battery label
+  /* TOP_MID keeps it in the safe zone of the round screen! */
+  lv_obj_align(batt_label, LV_ALIGN_TOP_MID, 0, 10);
 
-    /* --- 4. START THE TIMER --- */
-    /* Call the update function every 1000 milliseconds (1 second) */
-    lv_timer_create(time_update_timer_cb, 1000, NULL);
+  /* --- 4. START THE TIMER --- */
+  /* Call the update function every 1000 milliseconds (1 second) */
+  lv_timer_create(time_update_timer_cb, 1000, NULL);
 }
 
 #if LV_USE_OS != LV_OS_FREERTOS
