@@ -8,9 +8,7 @@ The simulator allows us to test the UI, menus, watchfaces, gestures, and pure so
 
 ## Important
 
-You **do not** need to clone LVGL separately.
-
-You **do not** need to clone `lv_port_pc_vscode` separately.
+You do not need to clone LVGL manually — the library is fetched at setup time. After cloning the repo, run .\scripts\bootstrap.ps1 once. The no‑submodule‑recursion / no‑manual‑clone guarantee still holds; the clone is automated instead of committed.
 
 The simulator is already included in this repository inside the folder:
 
@@ -228,6 +226,7 @@ Then enter the folder:
 
 ```powershell
 cd smartwatch
+powershell -ExecutionPolicy Bypass -File .\scripts\bootstrap.ps1
 ```
 
 If the simulator is currently on a branch, switch to that branch:

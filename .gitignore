@@ -30,3 +30,7 @@ desktop.ini
 *.swo
 *~
 .idea/
+
+# Fetched at setup time by scripts/bootstrap.ps1 — never commit the source.
+simulator/lvgl/
+simulator/FreeRTOS/
