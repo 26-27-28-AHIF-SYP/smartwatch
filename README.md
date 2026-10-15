@@ -1,6 +1,6 @@
 # PROJEKTANTRAG
 Projektbezeichnung: Entwicklung einer modularen Open-Source-Smartwatch auf ESP32-S3-Basis
-
+ 
 ---
 
 ## 1. Ausgangssituation und Problemstellung
