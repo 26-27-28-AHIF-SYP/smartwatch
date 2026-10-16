@@ -226,7 +226,7 @@ Then enter the folder:
 
 ```powershell
 cd smartwatch
-powershell -ExecutionPolicy Bypass -File .\scripts\bootstrap.ps1
+powershell -ExecutionPolicy Bypass -File ..\scripts\bootstrap.ps1
 ```
 
 If the simulator is currently on a branch, switch to that branch:
