@@ -74,6 +74,18 @@ The file has 1119 lines and about 4600 words. It is loaded into agent context in
 7. Git conventions.
 8. Closing report template.
 
+### 2.7 Missing Reference for User Stories and UI UX Tasks
+
+Requested by the project team: `AGENTS.md` should point agents to https://bschroedhtl.github.io/uiux/ for every task related to writing user stories and for UI UX specific tasks.
+
+Proposed addition to `AGENTS.md` (new subsection in section 11, UI and UX Rules):
+
+> ### 11.5 UI UX Reference
+>
+> For all tasks related to writing or reviewing user stories and for all UI UX specific tasks (screens, navigation, mockups, usability), consult https://bschroedhtl.github.io/uiux/ before starting.
+
+Status: proposed, not yet applied to `AGENTS.md`. The user stories rewrite in this session (`3cae2a2`) was done without this reference and should be checked against it.
+
 ## 3. User Stories Compared With `pflichtenheft.md`
 
 ### 3.1 Coverage of the Original Five Stories
@@ -126,6 +138,7 @@ The file has 1119 lines and about 4600 words. It is loaded into agent context in
 2. Decide whether `FitnessData` gets an active minutes field. This needs an approved change of `pflichtenheft.md` section 6.2.
 3. Decide whether phone notifications are in scope.
 4. Define the maximum number of alarm times, the snooze duration, the distance calculation and the definition of an active minute.
-5. Restructure `AGENTS.md` as proposed in section 2.6, as a separate documentation change.
-6. Push the branch and open a pull request. The target branch (`develop` or `main`) is not decided yet.
-7. The file name of this report contains a dash because it was requested this way. `AGENTS.md` section 0 asks new content to avoid dash characters, so `agentic_findings.md` would match the convention.
+5. Restructure `AGENTS.md` as proposed in section 2.6, as a separate documentation change. Include the UI UX reference from section 2.7.
+6. Check the rewritten user stories against https://bschroedhtl.github.io/uiux/.
+7. Review and merge PR 32 into `develop`.
+8. The file name of this report contains a dash because it was requested this way. `AGENTS.md` section 0 asks new content to avoid dash characters, so `agentic_findings.md` would match the convention.
