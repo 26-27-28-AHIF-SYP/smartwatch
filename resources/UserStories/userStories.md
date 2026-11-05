@@ -166,7 +166,7 @@ Referenz: Pflichtenheft 2.6, 3.4 und 5.2
 #### Akzeptanzkriterien
 
 * [ ] Schritte, Distanz und aktive Minuten werden pro Tag im internen Speicher abgelegt.
-* [ ] Die Daten bleiben für mindestens 30 Tage erhalten.
+* [ ] Die Daten bleiben über mehrere Tage erhalten; die genaue Aufbewahrungsdauer ist noch festzulegen.
 * [ ] Der Träger kann die gespeicherten Tageswerte als Verlauf ansehen.
 
 ### User Story 11: Kompass
