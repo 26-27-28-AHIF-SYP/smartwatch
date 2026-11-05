@@ -197,7 +197,7 @@ Referenz: Pflichtenheft 2.7 und 3.5
 
 * [ ] Ein Menüpunkt startet das Spiel.
 * [ ] Das Spielfeld (3 mal 3 Felder) wird angezeigt und per Touch bedient.
-* [ ] Nach jedem Zug des Trägers macht der Computergegner einen gültigen Zug.
+* [ ] Nach einem gültigen Zug des Trägers macht der Computergegner einen gültigen Zug, sofern das Spiel noch nicht beendet ist.
 * [ ] Sieg, Niederlage und Unentschieden werden erkannt und angezeigt.
 * [ ] Der Träger kann ein neues Spiel starten.
 
