@@ -1,0 +1,188 @@
+name: Auto-merge sub-issue branch to parent on done
+
+on:
+  issues:
+    types: [closed, labeled]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: read
+
+jobs:
+  merge-sub-to-parent:
+    runs-on: ubuntu-latest
+
+    # Trigger conditions:
+    # 1. Issue wurde abgeschlossen geschlossen.
+    # 2. Issue wurde mit Label "done" oder "Done" gelabelt.
+    if: >
+      (github.event.action == 'closed' && github.event.issue.state_reason == 'completed') ||
+      (github.event.action == 'labeled' && (github.event.label.name == 'done' || github.event.label.name == 'Done'))
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Resolve sub-issue parent and branches
+        id: resolve
+        uses: actions/github-script@v7
+        with:
+          script: |
+            // Pull requests sind technisch auch Issues.
+            // Dieser Workflow soll aber nur echte Issues behandeln.
+            if (context.payload.issue.pull_request) {
+              core.info('Event belongs to a pull request, not an issue. Skipping.');
+              return;
+            }
+
+            const issueNumber = context.payload.issue.number;
+
+            // Hole das Issue und versuche, das Parent-Issue zu finden.
+            const { data } = await github.graphql(`
+              query($owner: String!, $repo: String!, $number: Int!) {
+                repository(owner: $owner, name: $repo) {
+                  issue(number: $number) {
+                    number
+                    title
+                    parent {
+                      number
+                      title
+                    }
+                  }
+                }
+              }
+            `, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              number: issueNumber
+            });
+
+            const issue = data.repository.issue;
+            const parent = issue?.parent;
+
+            if (!parent) {
+              core.info(`Issue #${issueNumber} has no parent issue. Skipping.`);
+              return;
+            }
+
+            // Hole alle Branch-Namen aus dem Repository.
+            const branches = await github.paginate(github.rest.repos.listBranches, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              per_page: 100
+            });
+
+            const branchNames = branches.map((b) => b.name);
+
+            function patternToRegex(pattern) {
+              const escaped = pattern
+                .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
+                .replace(/\*/g, '.*');
+              return new RegExp(`^${escaped}$`);
+            }
+
+            function findBranch(patterns) {
+              for (const pattern of patterns) {
+                const rx = patternToRegex(pattern);
+                const match = branchNames.find((name) => rx.test(name));
+                if (match) return match;
+              }
+              return '';
+            }
+
+            // Suche den Branch zum Sub-Issue.
+            // Du kannst die Patterns an deine Konvention anpassen.
+            const subBranch = findBranch([
+              `sub/${issueNumber}-*`,
+              `issue/${issueNumber}-*`,
+              `feature/${issueNumber}-*`,
+              `feat/${issueNumber}-*`,
+              `${issueNumber}-*`
+            ]);
+
+            if (!subBranch) {
+              core.warning(`No branch found for sub-issue #${issueNumber}. Expected e.g. sub/${issueNumber}-... or issue/${issueNumber}-...`);
+              return;
+            }
+
+            // Suche den Branch zum Parent-Issue.
+            const parentBranch = findBranch([
+              `issue/${parent.number}-*`,
+              `parent/${parent.number}-*`,
+              `sub/${parent.number}-*`,
+              `${parent.number}-*`
+            ]);
+
+            if (!parentBranch) {
+              core.warning(`No branch found for parent-issue #${parent.number}. Expected e.g. issue/${parent.number}-...`);
+              return;
+            }
+
+            if (subBranch === parentBranch) {
+              core.warning(`Sub branch and parent branch are identical: ${subBranch}`);
+              return;
+            }
+
+            core.setOutput('sub_branch', subBranch);
+            core.setOutput('parent_branch', parentBranch);
+            core.setOutput('sub_issue', String(issueNumber));
+            core.setOutput('parent_issue', String(parent.number));
+
+      - name: Create or reuse PR and enable auto-merge
+        if: steps.resolve.outputs.parent_branch != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          SUB_BRANCH="${{ steps.resolve.outputs.sub_branch }}"
+          PARENT_BRANCH="${{ steps.resolve.outputs.parent_branch }}"
+          SUB_ISSUE="${{ steps.resolve.outputs.sub_issue }}"
+          PARENT_ISSUE="${{ steps.resolve.outputs.parent_issue }}"
+
+          echo "Preparing auto-merge: ${SUB_BRANCH} -> ${PARENT_BRANCH}"
+          echo "Sub-issue: #${SUB_ISSUE}, parent-issue: #${PARENT_ISSUE}"
+
+          # Hole beide Branches explizit.
+          git fetch --no-tags origin \
+            "+refs/heads/${SUB_BRANCH}:refs/remotes/origin/${SUB_BRANCH}" \
+            "+refs/heads/${PARENT_BRANCH}:refs/remotes/origin/${PARENT_BRANCH}"
+
+          # Prüfe, ob der Sub-Branch ueberhaupt Commits enthaelt, die im Parent-Branch fehlen.
+          AHEAD=$(git rev-list --count "refs/remotes/origin/${PARENT_BRANCH}..refs/remotes/origin/${SUB_BRANCH}")
+
+          if [ "${AHEAD}" -eq 0 ]; then
+            echo "No commits ahead. Nothing to merge."
+            exit 0
+          fi
+
+          # Existierenden offenen PR finden.
+          PR_URL=$(gh pr list \
+            --head "${SUB_BRANCH}" \
+            --base "${PARENT_BRANCH}" \
+            --state open \
+            --json url \
+            --jq '.[0].url // empty')
+
+          if [ -z "${PR_URL}" ]; then
+            PR_URL=$(gh pr create \
+              --head "${SUB_BRANCH}" \
+              --base "${PARENT_BRANCH}" \
+              --title "Auto: #${SUB_ISSUE} -> #${PARENT_ISSUE}" \
+              --body "Created automatically because sub-issue #${SUB_ISSUE} was marked done. Target is parent branch for #${PARENT_ISSUE}.")
+          else
+            echo "Existing open PR found: ${PR_URL}"
+          fi
+
+          # Auto-Merge aktivieren.
+          gh pr merge --auto --squash "${PR_URL}"
+
+          echo "Auto-merge enabled: ${PR_URL}"
