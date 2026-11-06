@@ -1,0 +1,451 @@
+name: Create PR from closed sub-issue
+
+on:
+  issues:
+    types: [closed]
+
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: 'Sub-issue number to process, without #'
+        required: true
+        type: string
+      dry_run:
+        description: 'Set to true to only log what would happen'
+        required: false
+        type: string
+        default: 'false'
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  create-pr:
+    runs-on: ubuntu-latest
+
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'issues' && github.event.action == 'closed' && !github.event.issue.pull_request)
+
+    steps:
+      - name: Create PR from closed sub-issue
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+
+            const isDispatch = context.eventName === 'workflow_dispatch';
+            const dryRun = String(context.payload.inputs?.dry_run ?? 'false').toLowerCase() === 'true';
+
+            const issueNumberRaw = isDispatch
+              ? context.payload.inputs?.issue_number
+              : context.payload.issue?.number;
+
+            if (!issueNumberRaw) {
+              core.setFailed('No issue number provided.');
+              return;
+            }
+
+            const issueNumber = Number(issueNumberRaw);
+            if (!Number.isInteger(issueNumber) || issueNumber <= 0) {
+              core.setFailed(`Invalid issue number: ${issueNumberRaw}`);
+              return;
+            }
+
+            async function commentIssue(number, body) {
+              if (dryRun) {
+                core.info(`Dry run: would comment on #${number}`);
+                return;
+              }
+
+              try {
+                await github.rest.issues.createComment({
+                  owner,
+                  repo,
+                  issue_number: number,
+                  body
+                });
+              } catch (err) {
+                core.warning(`Could not comment on #${number}: ${err.message}`);
+              }
+            }
+
+            const { data: issue } = await github.rest.issues.get({
+              owner,
+              repo,
+              issue_number: issueNumber
+            });
+
+            if (issue.pull_request) {
+              core.info('Event/number belongs to a pull request. Skipping.');
+              return;
+            }
+
+            if (!isDispatch && issue.state !== 'closed') {
+              core.info(`Issue #${issueNumber} is not closed. Skipping.`);
+              return;
+            }
+
+            let parent = null;
+
+            try {
+              const { data } = await github.graphql(`
+                query($owner: String!, $repo: String!, $number: Int!) {
+                  repository(owner: $owner, name: $repo) {
+                    issue(number: $number) {
+                      number
+                      title
+                      parent {
+                        number
+                        title
+                      }
+                    }
+                  }
+                }
+              `, {
+                owner,
+                repo,
+                number: issueNumber
+              });
+
+              parent = data?.repository?.issue?.parent ?? null;
+            } catch (err) {
+              core.warning(`Parent issue lookup failed: ${err.message}`);
+            }
+
+            if (!parent) {
+              await commentIssue(
+                issueNumber,
+                `No parent issue found for #${issueNumber}. This workflow only creates PRs for GitHub sub-issues, meaning issues that have a parent issue.`
+              );
+              return;
+            }
+
+            const { data: repository } = await github.rest.repos.get({
+              owner,
+              repo
+            });
+
+            const branches = await github.paginate(github.rest.repos.listBranches, {
+              owner,
+              repo,
+              per_page: 100
+            });
+
+            const branchNames = branches.map((b) => b.name);
+            const branchSet = new Set(branchNames);
+
+            function patternToRegex(pattern) {
+              const escaped = pattern
+                .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
+                .replace(/\*/g, '.*');
+
+              return new RegExp(`^${escaped}$`);
+            }
+
+            function findBranch(patterns) {
+              for (const pattern of patterns) {
+                const rx = patternToRegex(pattern);
+                const match = branchNames.find((name) => rx.test(name));
+                if (match) return match;
+              }
+
+              return '';
+            }
+
+            const subBranchPatterns = [
+              `sub/${issueNumber}-*`,
+              `sub/${issueNumber}`,
+              `issue/${issueNumber}-*`,
+              `issue/${issueNumber}`,
+              `feature/${issueNumber}-*`,
+              `feat/${issueNumber}-*`,
+              `fix/${issueNumber}-*`,
+              `${issueNumber}-*`
+            ];
+
+            const subBranch = findBranch(subBranchPatterns);
+
+            if (!subBranch) {
+              await commentIssue(
+                issueNumber,
+                `No branch found for sub-issue #${issueNumber}.
+
+Expected one of:
+- \`sub/${issueNumber}-...\`
+- \`issue/${issueNumber}-...\`
+- \`feature/${issueNumber}-...\`
+- \`feat/${issueNumber}-...\`
+- \`fix/${issueNumber}-...\`
+- \`${issueNumber}-...\``
+              );
+              return;
+            }
+
+            const parentBranchPatterns = [
+              `issue/${parent.number}-*`,
+              `issue/${parent.number}`,
+              `parent/${parent.number}-*`,
+              `parent/${parent.number}`,
+              `sub/${parent.number}-*`,
+              `${parent.number}-*`
+            ];
+
+            let targetBranch = findBranch(parentBranchPatterns);
+
+            if (!targetBranch) {
+              for (const candidate of ['develop', 'main', 'master']) {
+                if (branchSet.has(candidate)) {
+                  targetBranch = candidate;
+                  break;
+                }
+              }
+            }
+
+            if (!targetBranch) {
+              targetBranch = repository.default_branch;
+            }
+
+            if (!targetBranch) {
+              await commentIssue(
+                issueNumber,
+                `Could not determine a target branch for PR from \`${subBranch}\`.`
+              );
+              return;
+            }
+
+            if (targetBranch === subBranch) {
+              await commentIssue(
+                issueNumber,
+                `Refusing to create PR from \`${subBranch}\` to itself.`
+              );
+              return;
+            }
+
+            let comparison;
+
+            try {
+              comparison = await github.rest.repos.compareCommits({
+                owner,
+                repo,
+                base: targetBranch,
+                head: subBranch
+              });
+            } catch (err) {
+              await commentIssue(
+                issueNumber,
+                `Could not compare \`${subBranch}\` with \`${targetBranch}\`: ${err.message}`
+              );
+              return;
+            }
+
+            if (comparison.data.ahead_by === 0) {
+              await commentIssue(
+                issueNumber,
+                `No commits ahead of \`${targetBranch}\`. Nothing to merge from \`${subBranch}\`.`
+              );
+              return;
+            }
+
+            const { data: existingPrs } = await github.rest.pulls.list({
+              owner,
+              repo,
+              head: `${owner}:${subBranch}`,
+              base: targetBranch,
+              state: 'open',
+              per_page: 1
+            });
+
+            let pr = existingPrs[0] || null;
+
+            const issueLabels = (issue.labels || [])
+              .map((label) => (typeof label === 'string' ? label : label.name))
+              .filter(Boolean);
+
+            const issueMilestone = issue.milestone?.number ?? null;
+            const issueAssignees = (issue.assignees || []).map((a) => a.login);
+
+            let reviewerUsers = [];
+            let reviewerTeams = [];
+
+            try {
+              const { data } = await github.graphql(`
+                query($owner: String!, $repo: String!, $number: Int!) {
+                  repository(owner: $owner, name: $repo) {
+                    issue(number: $number) {
+                      reviewRequests(first: 50) {
+                        nodes {
+                          __typename
+                          ... on User {
+                            login
+                          }
+                          ... on Team {
+                            slug
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              `, {
+                owner,
+                repo,
+                number: issueNumber
+              });
+
+              const nodes = data?.repository?.issue?.reviewRequests?.nodes || [];
+
+              reviewerUsers = nodes
+                .filter((n) => n.__typename === 'User')
+                .map((n) => n.login);
+
+              reviewerTeams = nodes
+                .filter((n) => n.__typename === 'Team')
+                .map((n) => n.slug);
+            } catch (err) {
+              core.warning(`Reviewer lookup failed: ${err.message}`);
+            }
+
+            const rawTitle = `Auto: #${issueNumber} → #${parent.number} | ${issue.title}`;
+            const title = rawTitle.length > 200
+              ? `${rawTitle.slice(0, 197)}...`
+              : rawTitle;
+
+            const body = [
+              `Automatically created because sub-issue #${issueNumber} was closed.`,
+              ``,
+              `Parent issue: #${parent.number} ${parent.title}`,
+              `Sub-issue: #${issueNumber} ${issue.title}`,
+              `Source branch: \`${subBranch}\``,
+              `Target branch: \`${targetBranch}\``,
+              ``,
+              `Inherited from sub-issue where supported: labels, milestone, assignees, reviewers.`,
+              `This workflow does **not** enable auto-merge.`
+            ].join('\n');
+
+            if (dryRun) {
+              core.info(`Dry run: would create/update PR ${subBranch} -> ${targetBranch}`);
+              core.info(`Title: ${title}`);
+              core.info(`Labels: ${issueLabels.join(', ') || '(none)'}`);
+              core.info(`Milestone: ${issueMilestone ?? '(none)'}`);
+              core.info(`Assignees: ${issueAssignees.join(', ') || '(none)'}`);
+              core.info(`Reviewers: ${[...reviewerUsers, ...reviewerTeams].join(', ') || '(none)'}`);
+              return;
+            }
+
+            if (!pr) {
+              try {
+                const { data: created } = await github.rest.pulls.create({
+                  owner,
+                  repo,
+                  head: subBranch,
+                  base: targetBranch,
+                  title,
+                  body,
+                  draft: false
+                });
+
+                pr = created;
+              } catch (err) {
+                core.setFailed(`Failed to create PR: ${err.message}`);
+                return;
+              }
+            } else {
+              try {
+                const { data: updated } = await github.rest.pulls.update({
+                  owner,
+                  repo,
+                  pull_number: pr.number,
+                  title,
+                  body
+                });
+
+                pr = updated;
+              } catch (err) {
+                core.warning(`Failed to update existing PR #${pr.number}: ${err.message}`);
+              }
+            }
+
+            const finalLabels = Array.from(
+              new Set([
+                ...(pr.labels || []).map((label) => (typeof label === 'string' ? label : label.name)),
+                ...issueLabels
+              ])
+            );
+
+            if (finalLabels.length) {
+              try {
+                await github.rest.issues.setLabels({
+                  owner,
+                  repo,
+                  issue_number: pr.number,
+                  labels: finalLabels
+                });
+              } catch (err) {
+                core.warning(`Failed to set labels on PR #${pr.number}: ${err.message}`);
+              }
+            }
+
+            if (issueMilestone !== null) {
+              try {
+                await github.rest.pulls.update({
+                  owner,
+                  repo,
+                  pull_number: pr.number,
+                  milestone: issueMilestone
+                });
+              } catch (err) {
+                core.warning(`Failed to set milestone on PR #${pr.number}: ${err.message}`);
+              }
+            }
+
+            if (issueAssignees.length) {
+              try {
+                await github.rest.issues.addAssignees({
+                  owner,
+                  repo,
+                  issue_number: pr.number,
+                  assignees: issueAssignees
+                });
+              } catch (err) {
+                core.warning(`Failed to add assignees to PR #${pr.number}: ${err.message}`);
+              }
+            }
+
+            if (reviewerUsers.length || reviewerTeams.length) {
+              try {
+                await github.rest.pulls.requestReviewers({
+                  owner,
+                  repo,
+                  pull_number: pr.number,
+                  reviewers: reviewerUsers,
+                  team_reviewers: reviewerTeams
+                });
+              } catch (err) {
+                core.warning(`Failed to request reviewers on PR #${pr.number}: ${err.message}`);
+              }
+            }
+
+            await commentIssue(
+              issueNumber,
+              `Created/updated PR #${pr.number}: \`${subBranch}\` → \`${targetBranch}\``
+            );
+
+            try {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: pr.number,
+                body: [
+                  `Linked sub-issue: #${issueNumber}`,
+                  `Parent issue: #${parent.number}`,
+                  ``,
+                  `This PR was created automatically because the sub-issue was closed.`
+                ].join('\n')
+              });
+            } catch (err) {
+              core.warning(`Failed to comment on PR #${pr.number}: ${err.message}`);
+            }
