@@ -1,4 +1,4 @@
-name: Create PR from closed sub-issue
+name: Create Pull Request from closed sub-issue
 
 on:
   issues:
