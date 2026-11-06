@@ -172,15 +172,7 @@ jobs:
             if (!subBranch) {
               await commentIssue(
                 issueNumber,
-                `No branch found for sub-issue #${issueNumber}.
-
-Expected one of:
-- \`sub/${issueNumber}-...\`
-- \`issue/${issueNumber}-...\`
-- \`feature/${issueNumber}-...\`
-- \`feat/${issueNumber}-...\`
-- \`fix/${issueNumber}-...\`
-- \`${issueNumber}-...\``
+                `No branch found for sub-issue #${issueNumber}.\n\nExpected one of:\n- \`sub/${issueNumber}-...\`\n- \`issue/${issueNumber}-...\`\n- \`feature/${issueNumber}-...\`\n- \`feat/${issueNumber}-...\`\n- \`fix/${issueNumber}-...\`\n- \`${issueNumber}-...\``
               );
               return;
             }
