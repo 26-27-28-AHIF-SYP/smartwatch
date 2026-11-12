@@ -7,25 +7,16 @@
  *      INCLUDES
  *********************/
 
-#ifndef _DEFAULT_SOURCE
-#define _DEFAULT_SOURCE /* needed for usleep() */
-#endif
-
 #include <stdlib.h>
 #include <stdio.h>
 #include <time.h> /* Added for PC clock mocking */
-#ifdef _MSC_VER
-#include <Windows.h>
-#else
-#include <unistd.h>
-#include <pthread.h>
-#endif
+
 #include "lvgl/lvgl.h"
 #include "lvgl/examples/lv_examples.h"
 #include "lvgl/demos/lv_demos.h"
-#include <SDL.h>
 
 #include "hal/hal.h"
+#include "os_sleep.h"
 
 /*********************
  *      DEFINES
@@ -131,11 +122,7 @@ int main(int argc, char **argv)
     {
       sleep_time_ms = LV_DEF_REFR_PERIOD;
     }
-#ifdef _MSC_VER
-    Sleep(sleep_time_ms);
-#else
-    usleep(sleep_time_ms * 1000);
-#endif
+    os_sleep_ms(sleep_time_ms);
   }
 
   return 0;
