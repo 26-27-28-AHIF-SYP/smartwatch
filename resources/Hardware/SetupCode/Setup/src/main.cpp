@@ -3,6 +3,7 @@
 //
 // Bedienung: Display lange gedrückt halten -> Theme-Auswahl -> Farbkreis antippen.
 // Das gewählte Theme wird im Flash (NVS) gespeichert.
+// Ausschaltknopf oben auf der Uhr: Sparmodus mit kleinem Einschaltknopf.
 // Testseiten: nach links oder rechts wischen (Uhr, Bewegung, Touch, Display, System, Tic Tac Toe, Simon).
 
 #include <Arduino.h>
@@ -13,6 +14,12 @@
 #include <RTClib.h>
 #include "tictactoe.h"
 #include "simon.h"
+#if __has_include("avatar.h")       // Profilbild nur lokal (steht in .gitignore), ohne Datei baut es trotzdem
+#include "avatar.h"
+#define HAS_AVATAR 1
+#endif
+
+
 
 // ---------------------------------------------------------------- Pins
 #define PIN_SDA     6
@@ -232,7 +239,9 @@ static uint8_t themeIdx = 0;
 
 // ---------------------------------------------------------------- UI
 static lv_obj_t *scrClock, *scrPick;
-static lv_obj_t *ring, *lblTime, *lblDate, *lblBat;
+static lv_obj_t *ring, *lblTime, *lblDate, *lblBat, *lblPwr;
+static uint8_t brightness = 180;           // zuletzt gewaehlte Helligkeit, wird nach dem Sparmodus wiederhergestellt
+static void powerOffCb(lv_event_t *);      // definiert im Abschnitt Sparmodus
 static lv_obj_t *themeBtns[THEME_COUNT];
 
 static const char *WOCHENTAG[] = {"So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"};
@@ -260,6 +269,7 @@ static void applyTheme(uint8_t idx) {
   lv_obj_set_style_text_color(lblTime, accent, 0);
   lv_obj_set_style_text_color(lblDate, lv_color_mix(accent, lv_color_white(), 70), 0);  // helle Tönung
   lv_obj_set_style_text_color(lblBat, lv_color_mix(accent, lv_color_white(), 70), 0);
+  lv_obj_set_style_text_color(lblPwr, lv_color_mix(accent, lv_color_white(), 70), 0);
   for (uint8_t i = 0; i < THEME_COUNT; i++) {                                            // Auswahl markieren
     lv_obj_set_style_border_width(themeBtns[i], i == idx ? 4 : 0, 0);
   }
@@ -303,6 +313,43 @@ static void buildClockScreen() {
   lblBat = lv_label_create(scrClock);
   lv_obj_set_style_text_font(lblBat, &lv_font_montserrat_14, 0);
   lv_obj_align(lblBat, LV_ALIGN_CENTER, 0, 75);
+
+#ifdef HAS_AVATAR
+  // Profilbild oben in der Mitte ist der Ausschaltknopf
+  lv_obj_t *av = lv_img_create(scrClock);
+  lv_img_set_src(av, &avatar_img);
+  lv_obj_align(av, LV_ALIGN_CENTER, 0, -76);
+  lv_obj_add_flag(av, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_add_event_cb(av, powerOffCb, LV_EVENT_CLICKED, nullptr);
+
+  // Kleines Ein/Aus Symbol unten rechts am Bild, damit man sieht, dass es ein Knopf ist
+  lv_obj_t *pwr = lv_btn_create(scrClock);
+  lv_obj_set_size(pwr, 22, 22);
+  lv_obj_align_to(pwr, av, LV_ALIGN_BOTTOM_RIGHT, 4, 4);
+  lv_obj_set_style_radius(pwr, LV_RADIUS_CIRCLE, 0);
+  lv_obj_set_style_bg_color(pwr, lv_color_black(), 0);
+  lv_obj_set_style_bg_opa(pwr, LV_OPA_80, 0);
+  lv_obj_set_style_shadow_width(pwr, 0, 0);
+  lv_obj_set_style_pad_all(pwr, 0, 0);
+  lv_obj_add_event_cb(pwr, powerOffCb, LV_EVENT_CLICKED, nullptr);
+  lblPwr = lv_label_create(pwr);
+  lv_label_set_text(lblPwr, LV_SYMBOL_POWER);
+  lv_obj_set_style_text_font(lblPwr, &lv_font_montserrat_14, 0);
+  lv_obj_center(lblPwr);
+#else
+  // Ausschaltknopf oben (ohne Profilbild)
+  lv_obj_t *pwr = lv_btn_create(scrClock);
+  lv_obj_set_size(pwr, 40, 40);
+  lv_obj_align(pwr, LV_ALIGN_CENTER, 0, -78);
+  lv_obj_set_style_radius(pwr, LV_RADIUS_CIRCLE, 0);
+  lv_obj_set_style_bg_opa(pwr, LV_OPA_TRANSP, 0);
+  lv_obj_set_style_shadow_width(pwr, 0, 0);
+  lv_obj_add_event_cb(pwr, powerOffCb, LV_EVENT_CLICKED, nullptr);
+  lblPwr = lv_label_create(pwr);
+  lv_label_set_text(lblPwr, LV_SYMBOL_POWER);
+  lv_obj_set_style_text_font(lblPwr, &lv_font_montserrat_20, 0);
+  lv_obj_center(lblPwr);
+#endif
 }
 
 static void buildPickerScreen() {
@@ -435,7 +482,8 @@ static const char *TEST_COLOR_NAMES[] = {"Normal", "Rot", "Gruen", "Blau", "Weis
 static uint8_t colorIdx = 0;
 
 static void brightnessCb(lv_event_t *e) {
-  tft.setBrightness((uint8_t)lv_slider_get_value(lv_event_get_target(e)));
+  brightness = (uint8_t)lv_slider_get_value(lv_event_get_target(e));
+  tft.setBrightness(brightness);
 }
 
 static void colorCb(lv_event_t *) {
@@ -662,6 +710,8 @@ static void buildSimonPage() {
   lv_obj_add_event_cb(lblSim, simStartCb, LV_EVENT_CLICKED, nullptr);
 }
 
+static lv_timer_t *imuTimer, *clockTimer;
+
 static void buildTestPages() {
   pages[0] = scrClock;
   lv_obj_add_event_cb(scrClock, gestureCb, LV_EVENT_GESTURE, nullptr);
@@ -671,9 +721,69 @@ static void buildTestPages() {
   buildSystemPage();
   buildGamePage();
   buildSimonPage();
-  lv_timer_create(imuUpdate, 50, nullptr);
+  imuTimer = lv_timer_create(imuUpdate, 50, nullptr);
   lv_timer_create(updateMotionPage, 100, nullptr);
   lv_timer_create(updateSystemPage, 1000, nullptr);
+}
+
+// ---------------------------------------------------------------- Sparmodus
+// Display bleibt sehr dunkel an, damit der Einschaltknopf sichtbar ist. Sensoren aus, CPU langsamer.
+// Echter Tiefschlaf (Display ganz aus, Aufwachen per Touch Interrupt) spart mehr und kommt spaeter.
+static lv_obj_t *scrSleep;
+static bool sleeping = false;
+static const uint8_t SLEEP_BRIGHTNESS = 25;
+
+static void powerOffCb(lv_event_t *) {
+  if (sleeping) return;
+  sleeping = true;
+  Serial.println("Sparmodus an");
+  lv_timer_pause(imuTimer);
+  lv_timer_pause(clockTimer);
+  if (imuAddr) imuWrite(0x08, 0x00);   // CTRL7: Beschleunigung und Gyroskop aus
+  lv_scr_load(scrSleep);
+  tft.setBrightness(SLEEP_BRIGHTNESS);
+  setCpuFrequencyMhz(80);
+}
+
+static void powerOnCb(lv_event_t *) {
+  if (!sleeping) return;
+  sleeping = false;
+  setCpuFrequencyMhz(240);
+  if (imuAddr) imuWrite(0x08, 0x03);   // Sensoren wieder an
+  lv_timer_resume(imuTimer);
+  lv_timer_resume(clockTimer);
+  updateClock(nullptr);
+  tft.setBrightness(brightness);
+  pageIdx = 0;
+  lv_scr_load_anim(scrClock, LV_SCR_LOAD_ANIM_FADE_ON, 200, 0, false);
+  Serial.println("Sparmodus aus");
+}
+
+static void buildSleepScreen() {
+  scrSleep = lv_obj_create(nullptr);
+  lv_obj_clear_flag(scrSleep, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_set_style_bg_color(scrSleep, lv_color_black(), 0);
+  lv_color_t accent = lv_color_hex(THEMES[themeIdx].accent);
+
+  lv_obj_t *b = lv_btn_create(scrSleep);
+  lv_obj_set_size(b, 60, 60);
+  lv_obj_center(b);
+  lv_obj_set_style_radius(b, LV_RADIUS_CIRCLE, 0);
+  lv_obj_set_style_bg_color(b, lv_color_hex(0x15151C), 0);
+  lv_obj_set_style_border_width(b, 2, 0);
+  lv_obj_set_style_border_color(b, accent, 0);
+  lv_obj_set_style_shadow_width(b, 0, 0);
+  lv_obj_add_event_cb(b, powerOnCb, LV_EVENT_CLICKED, nullptr);
+  lv_obj_t *l = lv_label_create(b);
+  lv_label_set_text(l, LV_SYMBOL_POWER);
+  lv_obj_set_style_text_font(l, &lv_font_montserrat_20, 0);
+  lv_obj_set_style_text_color(l, accent, 0);
+  lv_obj_center(l);
+
+  lv_obj_t *hint = lv_label_create(scrSleep);
+  lv_label_set_text(hint, "Einschalten");
+  lv_obj_set_style_text_color(hint, lv_color_hex(0x666670), 0);
+  lv_obj_align(hint, LV_ALIGN_CENTER, 0, 48);
 }
 
 // ---------------------------------------------------------------- Arduino
@@ -690,7 +800,7 @@ void setup() {
   themeIdx = prefs.getUChar("theme", 0);
 
   tft.init();
-  tft.setBrightness(180);
+  tft.setBrightness(brightness);
 
   lv_init();
   lv_disp_draw_buf_init(&draw_buf, buf1, buf2, SCR * 40);
@@ -711,12 +821,13 @@ void setup() {
   buildPickerScreen();
   applyTheme(themeIdx);
   buildTestPages();
+  buildSleepScreen();
   updateClock(nullptr);
-  lv_timer_create(updateClock, 1000, nullptr);
+  clockTimer = lv_timer_create(updateClock, 1000, nullptr);
   lv_scr_load(scrClock);
 }
 
 void loop() {
   lv_timer_handler();
-  delay(5);
+  delay(sleeping ? 30 : 5);   // im Sparmodus seltener abfragen
 }
