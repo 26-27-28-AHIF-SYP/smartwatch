@@ -1,0 +1,84 @@
+name: Smartwatch CI
+
+on:
+  push:
+    branches:
+      - develop
+      - main
+  pull_request:
+    branches:
+      - develop
+      - main
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build Simulator & Smoke Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Install Dependencies
+        run: |
+          sudo apt-get update
+          # README.md: SDL2 is required for the PC simulator
+          sudo apt-get install -y libsdl2-dev
+
+      - name: Cache LVGL Vendor Directory
+        uses: actions/cache@v4
+        id: cache-lvgl
+        with:
+          # Adjust this path to where your bootstrap script actually puts LVGL
+          path: simulator/lvgl
+          # Dynamic Key: Hashes the bootstrap script content. 
+          # If you change the pin in the script, the cache key changes automatically.
+          key: lvgl-${{ hashFiles('scripts/bootstrap.ps1') }}-${{ runner.os }}
+
+      - name: Bootstrap LVGL
+        if: steps.cache-lvgl.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          # Runs the script which contains the logic to fetch the correct LVGL version
+          ./scripts/bootstrap.ps1
+
+      - name: Configure CMake
+        run: |
+          cmake -B build -S . -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build Project
+        run: |
+          # Satisfies the "PC-Simulator baut (exit 0)" requirement
+          cmake --build build --config Release --parallel
+
+      - name: Smoke Test (Headless Run)
+        run: |
+          # Find the executable produced by CMake
+          EXECUTABLE=$(find build -type f -executable | head -n 1)
+          
+          if [ -z "$EXECUTABLE" ]; then
+             echo "Error: Could not find simulator executable in build/"
+             exit 1
+          fi
+
+          echo "Running smoke test on: $EXECUTABLE"
+          
+          # Run with dummy drivers for headless Linux server
+          set +e
+          SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout 5s "$EXECUTABLE"
+          EXIT_CODE=$?
+          set -e
+
+          # Exit code 124 means 'timeout' killed it after 5s (Success for a GUI loop)
+          # Exit code 0 means it exited cleanly (Success)
+          # Anything else (e.g. 139 Segfault) is a Failure
+          if [ $EXIT_CODE -eq 124 ] || [ $EXIT_CODE -eq 0 ]; then
+            echo "Smoke test passed."
+          else
+            echo "Smoke test failed with exit code $EXIT_CODE."
+            exit 1
+          fi
