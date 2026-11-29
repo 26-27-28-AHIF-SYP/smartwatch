@@ -48,20 +48,20 @@ jobs:
 
       - name: Configure CMake
         run: |
-          cmake -B build -S . -DCMAKE_BUILD_TYPE=Release
+          cmake -B build/simulator -S simulator -DCMAKE_BUILD_TYPE=Release
 
       - name: Build Project
         run: |
           # Satisfies the "PC-Simulator baut (exit 0)" requirement
-          cmake --build build --config Release --parallel
+          cmake --build build/simulator --config Release --parallel
 
       - name: Smoke Test (Headless Run)
         run: |
-          # Find the executable produced by CMake
-          EXECUTABLE=$(find build -type f -executable | head -n 1)
+          # CMake writes the simulator executable to simulator/bin/main
+          EXECUTABLE="simulator/bin/main"
           
-          if [ -z "$EXECUTABLE" ]; then
-             echo "Error: Could not find simulator executable in build/"
+          if [ ! -x "$EXECUTABLE" ]; then
+             echo "Error: Could not find simulator executable at $EXECUTABLE"
              exit 1
           fi
 
