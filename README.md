@@ -1,102 +1,79 @@
-# PROJEKTANTRAG
-Projektbezeichnung: Entwicklung einer modularen Open-Source-Smartwatch auf ESP32-S3-Basis
+# Modulare Open-Source-Smartwatch
 
----
+> Entwicklung einer **modularen Smartwatch auf ESP32-S3-Basis** mit eigenständiger Software, rundem Touchdisplay und Open-Hardware-Komponenten.
 
-## 1. Ausgangssituation und Problemstellung
-Kommerzielle Smartwatches dominieren den Markt, basieren jedoch fast ausnahmslos auf geschlossenen Systemen. Für Anwender und Entwickler ist es dadurch unmöglich, die Funktionsweise der Software einzusehen, sie datenschutzkonform anzupassen oder zu modifizieren. Zudem führen vordefinierte Funktionsumfänge oft dazu, dass ungenutzte Features Ressourcen verbrauchen, während individuell gewünschte Funktionen fehlen. Gleichzeitig bietet der Markt mittlerweile kostengünstige und leistungsfähige Open-Hardware-Komponenten, die eine maßgeschneiderte Alternative ermöglichen.
+**Projektbezeichnung:** Entwicklung einer modularen Open-Source-Smartwatch auf ESP32-S3-Basis
 
----
+## Projektübersicht
 
-## 2. Projektziel
-Das Ziel dieses Projekts ist die Konzeptionierung, der Bau und die vollständige Eigenentwicklung der Software für eine Smartwatch. Durch die Kombination aus einem ESP32-S3-Mikrocontroller und einem maßgeschneiderten Betriebssystem wird ein transparentes, erweiterbares System geschaffen.
+Kommerzielle Smartwatches basieren häufig auf geschlossenen Systemen. Dieses Projekt entwickelt eine transparente, erweiterbare Alternative, bei der Software, Hardware und Datenmodelle nachvollziehbar und anpassbar bleiben.
 
-Wesentliche Projektziele:
-- **Hardware-Integration:** Aufbau eines funktionalen Prototyps aus Standardmodulen (Touchdisplay, Bewegungssensor, Magnetometer, RTC) in einem maßgefertigten, 3D-gedruckten Gehäuse.
-- **Software-Eigenentwicklung:** Programmierung einer ergonomischen Benutzeroberfläche (inklusive Darkmode) sowie der zugrundeliegenden Logik in C++.
-- **Praktischer Lerneffekt:** Vertiefung von Kompetenzen in der hardwarenahen Programmierung, der Bluetooth-Kommunikation, dem UI-Design und dem Energiemanagement von Wearables.
+| Bereich | Schwerpunkt |
+| :--- | :--- |
+| **Hardware** | ESP32-S3, rundes Touchdisplay, Akku, RTC, Bewegungssensor und Magnetometer |
+| **Software** | C und C++, LVGL-Benutzeroberfläche, Simulator und Hardware-Treiber |
+| **Funktionen** | Ziffernblätter, Menü, Wecker, Timer, Stoppuhr, BLE-Sync, Fitness und Kompass |
+| **Ziel** | Funktionsfähiger, dokumentierter und modularer Prototyp |
 
----
+## Projektziel
 
-## 3. Leistungsumfang (Funktionale Anforderungen)
-Das finale System soll folgende Kernfunktionen abbilden:
-- **Anzeige:** Digitales und analoges Ziffernblatt zur Darstellung von Uhrzeit, Datum und Akkustand mit optionalem Darkmode sowie Touch-Gestensteuerung.
-- **Zeitmanagement:** Integrierter Wecker mit Schlummerfunktion, konfigurierbarer Timer und eine Stoppuhr mit Rundenzeitmessung.
-- **Konnektivität:** Bluetooth-Verbindung zum Smartphone zur Synchronisierung der Echtzeit sowie zum Abrufen von Wetterdaten.
-- **Sensorik & Fitness:** Schrittzähler mit mehrtägiger Aktivitätsaufzeichnung (Distanz, aktive Minuten) sowie eine digitale Kompassfunktion.
-- **Erweiterung:** Implementierung eines Tic-Tac-Toe-Spiels zur Demonstration der Anwendungsarchitektur. 
-- **Optional bei Zeitüberschuss:** Integration von Herzfrequenzmessung und Schlaftracking.
+Das Ziel ist die Konzeptionierung, der Bau und die vollständige Eigenentwicklung einer Smartwatch-Software.
 
----
+- **Hardware-Integration:** Aufbau eines funktionsfähigen Prototyps aus Standardmodulen und einem 3D-gedruckten Gehäuse.
+- **Software-Eigenentwicklung:** Ergonomische Benutzeroberfläche, einschließlich Darkmode, und eigene C++-Logik.
+- **Praktischer Lerneffekt:** Vertiefung in hardwarenahe Programmierung, Bluetooth-Kommunikation, UI-Design und Energiemanagement.
 
-## 4. Projektphasen und Meilensteinplanung
-Das Projekt gliedert sich in sechs aufeinander aufbauende Phasen:
+## Leistungsumfang
 
-- **Phase 1: Hardware-Prototyping & Validierung**
-  * Komponentenbeschaffung und Einzeltests der Sensoren.
-  * Integration des LiPo-Akkus inklusive Prüfung der Ladeschaltung und Lötarbeiten am Vibrationsmotor.
-  * Erste messtechnische Ermittlung des Basis-Stromverbrauchs.
-- **Phase 2: Software-Fundament & UI-Basis**
-  * Aufsetzen der Entwicklungsumgebung sowie Ansteuerung von Display.
-  * Implementierung der grundlegenden GUI (Ziffernblätter, Menüstruktur).
-  * Entwicklung von Energiesparmechanismen (Deep-Sleep-Modi).
-- **Phase 3: Implementierung der Zeitfunktionen**
-  * Softwareseitige Logik für Wecker, Timer und Stoppuhr unter Nutzung der RTC.
-- **Phase 4: Konnektivität & Basis-Tracking**
-  * Aufbau des Bluetooth-Stacks und Kopplung mit dem Smartphone.
-  * Datenparser für Wetterdaten und Implementierung des Schrittzähler-Algorithmus.
-- **Phase 5: Sensor-Erweiterung & Applikation**
-  * Anbindung des Magnetometers und Kalibrierung des digitalen Kompasses.
-  * Programmierung des Aktivitätsverlaufs und der Spiele-Applikation.
-- **Phase 6: Systemintegration & Abschluss**
-  * CAD-Konstruktion und 3D-Druck des Gehäuses sowie finale Montage aller Komponenten.
-  * Durchführung von Langzeittests zur Validierung der Akkulaufzeit (Ziel: > 24 Stunden).
-  * Fehlerbehebung, Projektdokumentation und Erstellung der Abschlusspräsentation.
+- **Anzeige:** Digitales und analoges Ziffernblatt mit Uhrzeit, Datum, Akkustand und Touch-Steuerung.
+- **Zeitmanagement:** Wecker mit Schlummerfunktion, konfigurierbarer Timer und Stoppuhr mit Rundenzeiten.
+- **Konnektivität:** Bluetooth-Verbindung zum Smartphone für Uhrzeit, Wetter und Temperatur.
+- **Sensorik und Fitness:** Schrittzähler, Aktivitätsverlauf und digitaler Kompass.
+- **Erweiterung:** Tic-Tac-Toe als Anwendung zur Demonstration der Softwarearchitektur.
+- **Optional:** Herzfrequenzmessung und Schlaftracking bei ausreichender Projektzeit.
 
----
+## Projektphasen
 
-## 5. Ressourcen- und Budgetplanung
-Für das Projekt wird mit Gesamtkosten zwischen 55,00 € und 85,00 € pro Prototyp kalkuliert. Die Hardwarekosten setzen sich wie folgt zusammen:
+| Phase | Inhalt |
+| :---: | :--- |
+| **1** | Hardware-Prototyping und Validierung |
+| **2** | Software-Fundament und UI-Basis |
+| **3** | Wecker, Timer und Stoppuhr |
+| **4** | Konnektivität und Basis-Tracking |
+| **5** | Sensor-Erweiterung und Anwendungen |
+| **6** | Systemintegration, Tests und Abschluss |
 
-- Waveshare ESP32-S3-Touch-LCD-1.28 (inkl. QMI8658 & Ladeschaltung): ca. 36,00 €
-- LiPo-Akku (3,7 V, ~350 mAh, MX1.25): ca. 3,90 €
-- Magnetometer-Modul (QMC5883L / LIS3MDL): ca. 12,80 €
-- Seeed Grove RealTimeClock (DS1307): ca. 8,20 €
-- Vibrationsmotor (10 mm Münztyp): ca. 3,20 €
-- Gehäusematerial (3D-Druckfilament) & Armband: (vorhanden / intern)
-- Kleinteile & Logistik (Litze, Stecker, Versand): ca. 10,00 € – 18,00 €
+## Ressourcen und Budget
 
----
+Das geplante Budget liegt zwischen **55,00 EUR und 85,00 EUR** pro Prototyp.
 
-## 6. Risikoanalyse und Gegenmaßnahmen
+| Komponente | Zweck | ca. Preis |
+| :--- | :--- | ---: |
+| Waveshare ESP32-S3-Touch-LCD-1.28 | Prozessor, Touchdisplay, IMU und Ladeschaltung | 36,00 EUR |
+| LiPo-Akku, 3,7 V, ca. 350 mAh | Stromversorgung | 3,90 EUR |
+| Magnetometer-Modul | QMC5883L oder LIS3MDL | 12,80 EUR |
+| Seeed Grove RTC, DS1307 | Echtzeituhr | 8,20 EUR |
+| Vibrationsmotor | Haptische Signale | 3,20 EUR |
+| Gehäuse, Armband und Kleinteile | Mechanischer Aufbau und Verbindungsteile | 10,00 EUR bis 18,00 EUR |
 
-- **Risiko 1:** Höherer Softwareaufwand bei der Bluetooth-Kopplung.
-  * *Gegenmaßnahme:* Frühzeitige Nutzung bewährter Open-Source-Bibliotheken und Schnittstellen (z. B. Gadgetbridge) als Referenz.
-- **Risiko 2:** Unzureichende Akkulaufzeit für den Alltagsbetrieb.
-  * *Gegenmaßnahme:* Priorisierung von Software-Optimierungen (Display-Timeout, Deaktivierung ungenutzter Peripherie im Tiefschlaf) ab Phase 2.
-- **Risiko 3:** Lieferverzögerungen oder Defekte bei Hardware-Komponenten.
-  * *Gegenmaßnahme:* Unverzügliche Bestellung aller Kernkomponenten direkt nach der Projektgenehmigung sowie Durchführung strukturierter Einzeltests.
+## Risikoanalyse
 
----
+| Risiko | Gegenmaßnahme |
+| :--- | :--- |
+| **Höherer Aufwand für Bluetooth** | Frühzeitige Nutzung bewährter Open-Source-Bibliotheken und Schnittstellen |
+| **Unzureichende Akkulaufzeit** | Display-Timeout, Tiefschlaf und gezielte Energieoptimierung ab Phase 2 |
+| **Lieferverzögerungen oder Defekte** | Kernkomponenten früh bestellen und Einzeltests strukturiert durchführen |
 
-## 7. SWOT-Analyse
+## SWOT
 
-### Stärken (Strengths)
-- Vollständige Eigenentwicklung und volle Kontrolle über die Software (Open Source).
-- Hoher Lerneffekt durch die Kombination aus Hardware-Auswahl, C++-Programmierung und 3D-Druck.
-- Günstigerer Prototypen-Preis im Vergleich zu kommerziellen Smartwatches.
+| Stärken | Schwächen |
+| :--- | :--- |
+| Volle Kontrolle über eine offene Software | Hoher Entwicklungsaufwand, besonders bei Bluetooth und Energiemanagement |
+| Hoher Lernwert durch Hardware, C++ und 3D-Druck | Begrenzte Ressourcen des ESP32-S3 |
+| Günstiger und individuell erweiterbarer Prototyp | Gehäuse und Montage erfolgen manuell |
 
-### Schwächen (Weaknesses)
-- Höherer Entwicklungs- und Zeitaufwand bei der Programmierung (insbesondere bei Bluetooth und Energiesparmodi).
-- Begrenzte Ressourcen des ESP32-S3 im Vergleich zu kommerziellen High-End-Chips.
-- Keine professionelle Massenfertigung (Gehäuse und Montage erfolgen in Eigenregie).
-
-### Chancen (Opportunities)
-- Große Community- und Open-Source-Begeisterung für modulare Wearables (z. B. Kompatibilität mit bestehenden Projekten wie Gadgetbridge).
-- Individuelle Anpassbarkeit und Erweiterbarkeit der Funktionen nach eigenen Wünschen.
-- Wertvolles Vorzeige-Projekt für das Portfolio oder die Abschlussprüfung.
-
-### Risiken (Threats)
-- Unzureichende Akkulaufzeit im Alltagsbetrieb trotz Optimierungen.
-- Technische Hürden und Komplikationen bei der Bluetooth-Kopplung mit dem Smartphone.
-- Lieferverzögerungen oder Defekte bei den bestellten Hardware-Komponenten.
+| Chancen | Risiken |
+| :--- | :--- |
+| Modulare Wearables und aktive Open-Source-Community | Akkulaufzeit bleibt hardwareabhängig |
+| Individuelle Anpassbarkeit | Technische Hürden bei BLE und Sensorintegration |
+| Portfolio- und Abschlussprojekt | Lieferprobleme und defekte Komponenten |

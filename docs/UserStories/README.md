@@ -1,11 +1,13 @@
 # User Stories Smartwatch
 
+> Jede User Story ist aus den Anforderungen des Pflichtenhefts abgeleitet und enthält konkrete Akzeptanzkriterien.
+
 Grundlage ist `resources/Pflichtenheft/pflichtenheft.md`. Jede Story nennt die Abschnitte des Pflichtenhefts, aus denen sie abgeleitet ist.
 
-Rollen (aus Pflichtenheft 3):
-
-* **Träger:** die Person, die die Uhr trägt und bedient.
-* **Companion App:** die App oder das Script auf dem Handy, das per BLE Uhrzeit und Wetter sendet.
+| Rolle | Beschreibung |
+| :--- | :--- |
+| **Träger** | Person, die die Uhr trägt und bedient |
+| **Companion App** | App oder Script auf dem Handy, das per BLE Uhrzeit und Wetter sendet |
 
 ## Ziffernblatt und Bedienung
 

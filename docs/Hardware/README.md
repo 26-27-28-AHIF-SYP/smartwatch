@@ -1,5 +1,7 @@
 # Hardware & Firmware – Modulare ESP32-S3 Smartwatch
 
+> Diese Dokumentation beschreibt die Hardwareschnittstellen und die firmwareseitige Systemstruktur des Smartwatch-Prototyps.
+
 Dieses Verzeichnis enthält den gesamten Quellcode und die hardwarenahe Firmware für die Open-Source-Smartwatch auf Basis des **Waveshare ESP32-S3-Touch-LCD-1.28**.
 
 ## Überblick

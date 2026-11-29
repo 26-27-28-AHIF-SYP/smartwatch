@@ -1,5 +1,7 @@
 # Hardware-Dokumentation & Nachweise
 
+> Dieser Bereich bildet den Nachweis des realen Aufbaus durch Komponentenlisten, Fotos und Testvideos ab.
+
 Dieser Ordner enthält die technische Dokumentation, Komponentenlisten sowie visuelle Test- und Funktionsnachweise zum Aufbau des Smartwatch-Prototyps.
 
 ## Ordnerinhalt
