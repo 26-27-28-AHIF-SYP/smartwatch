@@ -77,7 +77,15 @@ add_compile_definitions($<$<BOOL:${LV_USE_FFMPEG}>:LV_USE_FFMPEG=1>)
 add_subdirectory(lvgl)
 target_include_directories(lvgl PUBLIC ${PROJECT_SOURCE_DIR} ${SDL2_INCLUDE_DIRS})
 
-set(MAIN_SOURCES src/mouse_cursor_icon.c src/hal/hal.c src/os_sleep.c)
+# NEU: watch_ui.cpp, simon.cpp und tictactoe.cpp hinzugefuegt (Uhr-UI und Spiele)
+set(MAIN_SOURCES
+    src/mouse_cursor_icon.c
+    src/hal/hal.c
+    src/os_sleep.c
+    src/watch_ui.cpp
+    src/simon.cpp
+    src/tictactoe.cpp
+)
 set(MAIN_LIBS lvgl lvgl::examples lvgl::demos lvgl::thorvg ${SDL2_LINK_TARGET} Threads::Threads)
 
 # Create the main executable, depending on the FreeRTOS option
