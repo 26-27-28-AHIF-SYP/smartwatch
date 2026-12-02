@@ -1,8 +1,15 @@
-# VSCode Simulator project for LVGL
+# LVGL-Simulator fuer die Smartwatch
 
-[LVGL](https://github.com/lvgl/lvgl) is written mainly for microcontrollers and embedded systems, however you can run the library **on your PC** as well without any embedded hardware. The code written on PC can be simply copied when your are using an embedded system.
+> Dieser Simulator erlaubt die Entwicklung und Prüfung der LVGL-Oberfläche **ohne angeschlossene Smartwatch-Hardware**.
 
-This project is pre-configured for VSCode and should work work on Windows, Linux and MacOs as well. FreeRTOS is also included and can be optionally enabled to better simulate embedded system's behavior. 
+[LVGL](https://github.com/lvgl/lvgl) richtet sich vor allem an Mikrocontroller. Diese Projektkonfiguration führt dieselbe UI-Logik auf Windows, Linux und macOS aus und bietet damit eine schnelle Entwicklungs- und Testumgebung.
+
+| Voraussetzung | Empfohlene Variante |
+| :--- | :--- |
+| **Arbeitsumgebung** | VS Code mit CMake- und C++-Erweiterungen |
+| **Build-System** | CMake und ein nativer C/C++-Compiler |
+| **Fenster-Backend** | SDL2 |
+| **Hardware-Abhängigkeiten** | Nicht erforderlich; Hardware wird über Simulator-Mocks bereitgestellt |
 
 ## Get started
 
@@ -17,13 +24,15 @@ This project is pre-configured for VSCode and should work work on Windows, Linux
 - **Manual Installation of SDL:** Download from [SDL’s website](https://github.com/libsdl-org/SDL/releases) and place headers/libraries in your project.
 - **Verify Installation:** `sdl2-config --version`, `cmake --version`, `gcc --version`, `g++ --version` (should return the installed version).  
 
-### Get the PC project
+### Projekt und LVGL vorbereiten
 
-Clone the PC project and the related sub modules:
+Aus dem Repository-Root:
 
 ```bash
-git clone --recursive https://github.com/lvgl/lv_port_pc_vscode
+./scripts/bootstrap.ps1
 ```
+
+Der Bootstrap-Skript-Pin installiert die in diesem Projekt festgelegte LVGL-Version unter `simulator/lvgl`.
 
 ## Usage
 
@@ -81,13 +90,11 @@ cmake -B build -DUSE_FREERTOS=ON
 
 ### CMake
 
-This project uses CMake under the hood which can be used without Visula Studio Code too. Just type these in a Terminal when you are in the project's root folder:
+Diese Projektkonfiguration verwendet CMake und kann auch vollständig in einem Terminal gebaut werden:
 
 ```bash
-mkdir build
-cd build
-cmake ..
-make -j
+cmake -B build/simulator -S simulator -DCMAKE_BUILD_TYPE=Release
+cmake --build build/simulator --parallel
 ```
 
 ## Run demos and examples

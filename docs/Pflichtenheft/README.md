@@ -1,5 +1,7 @@
 # Pflichtenheft Smartwatch
 
+> Verbindliches Anforderungsdokument für Funktionen, Qualität, Architektur und Mengengerüst der Smartwatch.
+
 ## Inhaltsverzeichnis
 
 - [1. Ausgangslage](#1-ausgangslage)
