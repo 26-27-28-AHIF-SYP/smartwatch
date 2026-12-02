@@ -5,6 +5,7 @@
 // Das gewählte Theme wird im Flash (NVS) gespeichert.
 // Ausschaltknopf oben auf der Uhr: Sparmodus mit kleinem Einschaltknopf.
 // Testseiten: nach links oder rechts wischen (Uhr, Bewegung, Touch, Display, System, Tic Tac Toe, Simon).
+// Vibrationsmotor an GPIO16 (NPN-Transistor am SH1.0-Stecker): kurzes Feedback bei Bedienung.
 
 #include <Arduino.h>
 #include <Wire.h>
@@ -14,6 +15,7 @@
 #include <RTClib.h>
 #include "tictactoe.h"
 #include "simon.h"
+#include "vibration.h"
 #if __has_include("avatar.h")       // Profilbild nur lokal (steht in .gitignore), ohne Datei baut es trotzdem
 #include "avatar.h"
 #define HAS_AVATAR 1
@@ -27,6 +29,8 @@
 #define PIN_TP_RST  13
 #define TOUCH_ADDR  0x15   // CST816S
 #define PIN_BAT_ADC 1      // Akkuspannung (Spannungsteiler 200k/100k, also Faktor 3)
+#define PIN_VIB     16     // Vibrationsmotor ueber Transistor am SH1.0-Stecker (Pin 8 = GPIO16)
+#define VIB_STRENGTH 255   // 0-255; Motor haengt an 3V3, volle Staerke ist ok
 
 // ---------------------------------------------------------------- Display
 class LGFX : public lgfx::LGFX_Device {
@@ -276,12 +280,14 @@ static void applyTheme(uint8_t idx) {
 }
 
 static void openPicker(lv_event_t *) {
+  vibClick();
   lv_scr_load_anim(scrPick, LV_SCR_LOAD_ANIM_FADE_ON, 200, 0, false);
 }
 
 static void themeClicked(lv_event_t *e) {
   uint8_t idx = (uint8_t)(uintptr_t)lv_event_get_user_data(e);
   applyTheme(idx);
+  vibClick();
   prefs.putUChar("theme", idx);
   lv_scr_load_anim(scrClock, LV_SCR_LOAD_ANIM_FADE_ON, 200, 0, false);
 }
@@ -385,6 +391,7 @@ static uint32_t touchCount = 0;
 
 static void showPage(uint8_t idx, bool toLeft) {
   pageIdx = idx;
+  vibTick();
   lv_scr_load_anim(pages[idx], toLeft ? LV_SCR_LOAD_ANIM_MOVE_LEFT : LV_SCR_LOAD_ANIM_MOVE_RIGHT, 200, 0, false);
 }
 
@@ -456,7 +463,7 @@ static void touchCb(lv_event_t *e) {
   lv_indev_get_point(lv_indev_get_act(), &p);
   lv_obj_clear_flag(touchDot, LV_OBJ_FLAG_HIDDEN);
   lv_obj_set_pos(touchDot, p.x - 10, p.y - 10);
-  if (lv_event_get_code(e) == LV_EVENT_PRESSED) touchCount++;
+  if (lv_event_get_code(e) == LV_EVENT_PRESSED) { touchCount++; vibTick(); }   // Touchseite = Vibrationstest
   lv_label_set_text_fmt(lblTouch, "x %d  y %d\nBeruehrungen: %lu", p.x, p.y, (unsigned long)touchCount);
 }
 
@@ -560,6 +567,9 @@ static bool tttShowResult() {
   TttResult r = tttResult(game);
   if (r == TTT_RUNNING) return false;
   tttLocked = true;
+  if (r == TTT_PLAYER_WINS) vibDouble();
+  else if (r == TTT_AI_WINS) vibError();
+  else vibClick();
   // Text kurz halten: am unteren Rand ist das runde Display schmal. Antippen startet neu.
   lv_label_set_text(lblTtt, r == TTT_PLAYER_WINS ? "Gewonnen! Neu?" : r == TTT_AI_WINS ? "Verloren. Neu?" : "Remis. Neu?");
   return true;
@@ -664,12 +674,13 @@ static void simBtnCb(lv_event_t *e) {
   int idx = (int)(uintptr_t)lv_event_get_user_data(e);
   lv_event_code_t code = lv_event_get_code(e);
   if (simState != SIM_INPUT) return;
-  if (code == LV_EVENT_PRESSED)  { simLight(idx, true); return; }
+  if (code == LV_EVENT_PRESSED)  { simLight(idx, true); vibTick(); return; }
   if (code == LV_EVENT_RELEASED || code == LV_EVENT_PRESS_LOST) simLight(idx, false);
   if (code != LV_EVENT_CLICKED) return;
   SimonInput r = simonInput(simon, idx);
   if (r == SIMON_WRONG) {
     simState = SIM_OVER;
+    vibError();
     uint8_t reached = simon.len - 1;
     if (reached > simBest) { simBest = reached; prefs.putUChar("simonBest", simBest); }
     lv_label_set_text_fmt(lblSim, "Falsch! %d  Neu?", reached);
@@ -737,6 +748,7 @@ static void powerOffCb(lv_event_t *) {
   if (sleeping) return;
   sleeping = true;
   Serial.println("Sparmodus an");
+  vibDouble();
   lv_timer_pause(imuTimer);
   lv_timer_pause(clockTimer);
   if (imuAddr) imuWrite(0x08, 0x00);   // CTRL7: Beschleunigung und Gyroskop aus
@@ -749,6 +761,7 @@ static void powerOnCb(lv_event_t *) {
   if (!sleeping) return;
   sleeping = false;
   setCpuFrequencyMhz(240);
+  vibClick();
   if (imuAddr) imuWrite(0x08, 0x03);   // Sensoren wieder an
   lv_timer_resume(imuTimer);
   lv_timer_resume(clockTimer);
@@ -795,6 +808,7 @@ void setup() {
   Serial.println(rtcOk ? "RTC ok" : "RTC NOT found -> using compile time");
   touchInit();
   imuInit();
+  vibInit(PIN_VIB, VIB_STRENGTH);
 
   prefs.begin("watch", false);
   themeIdx = prefs.getUChar("theme", 0);
@@ -829,5 +843,6 @@ void setup() {
 
 void loop() {
   lv_timer_handler();
+  vibUpdate();                // schaltet den Motor nach Ablauf des Musters wieder aus
   delay(sleeping ? 30 : 5);   // im Sparmodus seltener abfragen
 }
