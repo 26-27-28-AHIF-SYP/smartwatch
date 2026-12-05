@@ -1,11 +1,43 @@
 name: 'Check source branch'
-on: pull_request
+
+on: 
+  pull_request:
+    types: [opened, synchronize, reopened]
+
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - name: Validate source
-        if: github.base_ref == 'main' && github.head_ref != 'develop'
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check if only workflows changed
+        id: changes
+        run: |
+          # Get list of changed files between base and head
+          CHANGED_FILES=$(git diff --name-only origin/${{ github.base_ref }}...HEAD)
+          
+          echo "Changed files:"
+          echo "$CHANGED_FILES"
+          
+          # Check if ALL changed files are in .github/workflows/
+          ONLY_WORKFLOWS=true
+          while IFS= read -r file; do
+            if [[ ! "$file" =~ ^\.github/workflows/ ]]; then
+              ONLY_WORKFLOWS=false
+              break
+            fi
+          done <<< "$CHANGED_FILES"
+          
+          echo "only_workflows=$ONLY_WORKFLOWS" >> $GITHUB_OUTPUT
+
+      - name: Validate source branch
+        if: >
+          github.base_ref == 'main' && 
+          github.head_ref != 'develop' && 
+          steps.changes.outputs.only_workflows != 'true'
         run: |
           echo "Only 'develop' may merge into 'main'"
-          exit 1   
+          exit 1
