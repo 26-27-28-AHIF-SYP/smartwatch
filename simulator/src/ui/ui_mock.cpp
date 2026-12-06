@@ -45,7 +45,7 @@ UiTime ui_svc_time(void) {
   time_t now = time(NULL);                 // PC clock instead of RTC
   struct tm *t = localtime(&now);
   UiTime r;
-  r.unix = (uint32_t)now;
+  r.unixTimestamp = (uint32_t)now;
   r.hour = (uint8_t)t->tm_hour;
   r.minute = (uint8_t)t->tm_min;
   r.second = (uint8_t)t->tm_sec;

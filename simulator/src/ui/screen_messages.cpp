@@ -14,7 +14,7 @@ static lv_obj_t *scr, *badge, *lblTitle, *lblAge, *card, *lblSender, *lblText, *
 static uint8_t index_ = 0;
 
 static void ageText(char *buf, size_t n, uint32_t received) {
-  uint32_t now = ui_svc_time().unix;
+  uint32_t now = ui_svc_time().unixTimestamp;
   uint32_t s = now > received ? now - received : 0;
   if (s < 60) snprintf(buf, n, "NOW");
   else if (s < 3600) snprintf(buf, n, "%u MIN AGO", (unsigned)(s / 60));

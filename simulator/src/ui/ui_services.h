@@ -10,7 +10,7 @@
 #include "ui_model.h"
 
 struct UiTime {
-  uint32_t unix;            // seconds since 1970 (UTC)
+  uint32_t unixTimestamp;   // seconds since 1970 (UTC)
   uint8_t hour;             // 0 to 23, local time
   uint8_t minute;           // 0 to 59
   uint8_t second;           // 0 to 59
