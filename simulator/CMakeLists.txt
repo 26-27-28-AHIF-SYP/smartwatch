@@ -81,11 +81,30 @@ target_include_directories(lvgl PUBLIC ${PROJECT_SOURCE_DIR} ${SDL2_INCLUDE_DIRS
 set(MAIN_SOURCES
     src/mouse_cursor_icon.c
     src/hal/hal.c
+    src/hal/sim_bezel.c
     src/os_sleep.c
     src/watch_ui.cpp
     src/simon.cpp
     src/tictactoe.cpp
 )
+# UI concept from issue 75 (src/ui). Default ON. Use -DUI_CONCEPT=OFF to get the previous watch_ui.cpp back.
+option(UI_CONCEPT "Build the UI concept screens from issue 75 instead of watch_ui.cpp" ON)
+if(UI_CONCEPT)
+    list(APPEND MAIN_SOURCES
+        src/ui/ui_theme.cpp
+        src/ui/ui_widgets.cpp
+        src/ui/ui_nav.cpp
+        src/ui/ui_mock.cpp
+        src/ui/timer_logic.cpp
+        src/ui/screen_watchface.cpp
+        src/ui/screen_menu.cpp
+        src/ui/screen_timer.cpp
+        src/ui/screen_messages.cpp
+        src/ui/screen_settings.cpp
+        src/ui/ui_concept.cpp
+    )
+    add_compile_definitions(UI_CONCEPT=1)
+endif()
 set(MAIN_LIBS lvgl lvgl::examples lvgl::demos lvgl::thorvg ${SDL2_LINK_TARGET} Threads::Threads)
 
 # Create the main executable, depending on the FreeRTOS option
@@ -163,6 +182,7 @@ endif()
 
 add_executable(main ${MAIN_SOURCES})
 target_compile_definitions(main PRIVATE LV_CONF_INCLUDE_SIMPLE)
+target_include_directories(main PRIVATE ${PROJECT_SOURCE_DIR}/src ${PROJECT_SOURCE_DIR}/src/ui)
 target_link_libraries(main ${MAIN_LIBS})
 
 # Apply additional compile options if the build type is Debug

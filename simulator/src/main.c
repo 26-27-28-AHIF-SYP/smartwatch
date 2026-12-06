@@ -11,7 +11,11 @@
 
 #include "hal/hal.h"
 #include "os_sleep.h"
+#include "hal/sim_bezel.h"
 #include "watch_ui.h"
+#ifdef UI_CONCEPT
+#include "ui/ui_concept.h"
+#endif
 
 #if LV_USE_OS != LV_OS_FREERTOS
 
@@ -26,8 +30,16 @@ int main(int argc, char **argv)
   /*Initialize the HAL (display, input devices, tick) for LVGL*/
   sdl_hal_init(240, 240);
 
-  /* Komplette Uhr-UI wie auf der echten Uhr */
+#ifdef UI_CONCEPT
+  /* UI concept from issue 75 */
+  ui_concept_init();
+#else
+  /* Previous full watch UI (build with -DUI_CONCEPT=OFF) */
   watch_ui_init();
+#endif
+
+  /* Simulator only: marks the physical edge of the round display */
+  sim_bezel_init();
 
   while (1)
   {
