@@ -34,3 +34,8 @@ desktop.ini
 # Fetched at setup time by scripts/bootstrap.ps1 — never commit the source.
 simulator/lvgl/
 simulator/FreeRTOS/
+
+# Xcode (iOS Companion App)
+xcuserdata/
+DerivedData/
+*.xcuserstate
