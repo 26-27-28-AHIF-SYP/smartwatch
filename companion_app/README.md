@@ -1,35 +1,35 @@
 # iOS Companion App
 
-Die App verbindet sich per Bluetooth Low Energy mit der Smartwatch und sendet Uhrzeit und Wetter.
-Das Protokoll steht in [docs/BLE_Protokoll.md](../docs/BLE_Protokoll.md).
+The app connects to the smartwatch over Bluetooth Low Energy and sends time and weather.
+The protocol is described in [docs/BLE_Protocol.md](../docs/BLE_Protocol.md).
 
-## Voraussetzungen
+## Requirements
 
-1. Mac mit aktuellem Xcode.
-2. iPhone ab iOS 17 zum Testen von Bluetooth. Der iOS Simulator hat kein Bluetooth.
+1. Mac with a current Xcode.
+2. iPhone with iOS 17 or later to test Bluetooth. The iOS Simulator has no Bluetooth.
 
-## Starten
+## Running
 
-1. `ios/SmartwatchCompanion.xcodeproj` in Xcode öffnen.
-2. Im Simulator starten: Die App nutzt dort `MockWatchConnection`, eine simulierte Uhr.
-3. Auf dem iPhone starten: Unter Signing and Capabilities das eigene Team (Apple ID) wählen.
-   Falls die Bundle ID schon vergeben ist, eine eigene setzen.
-   Mit einer kostenlosen Apple ID läuft die App nur 7 Tage, danach neu installieren.
+1. Open `ios/SmartwatchCompanion.xcodeproj` in Xcode.
+2. Run in the simulator: the app uses `MockWatchConnection`, a simulated watch.
+3. Run on an iPhone: under Signing and Capabilities, select your own team (Apple ID).
+   If the bundle ID is already taken, set your own.
+   With a free Apple ID the app only runs for 7 days, then it has to be installed again.
 
-## Struktur
+## Structure
 
-| Ordner | Inhalt |
+| Folder | Content |
 | --- | --- |
-| `Protocol/` | Kodierung der BLE Pakete, ohne Bluetooth testbar |
-| `BLE/` | Schnittstelle `WatchConnection`, echte CoreBluetooth Verbindung und Mock |
-| `Services/` | Wetterdaten, aktuell nur `MockWeatherProvider` mit festen Testwerten |
-| `Views/` | SwiftUI Oberfläche |
+| `Protocol/` | Encoding of the BLE packets, testable without Bluetooth |
+| `BLE/` | `WatchConnection` interface, real CoreBluetooth connection and mock |
+| `Services/` | Weather data, currently only `MockWeatherProvider` with fixed test values |
+| `Views/` | SwiftUI user interface |
 
-Views greifen nur über `WatchConnection` auf Bluetooth zu, nie direkt auf CoreBluetooth.
+Views access Bluetooth only through `WatchConnection`, never through CoreBluetooth directly.
 
 ## Tests
 
-In Xcode mit Cmd U, oder im Terminal (Gerätename an einen installierten Simulator anpassen):
+In Xcode with Cmd U, or in the terminal (adjust the device name to an installed simulator):
 
 ```bash
 xcodebuild test -project ios/SmartwatchCompanion.xcodeproj -scheme SmartwatchCompanion -destination 'platform=iOS Simulator,name=iPhone 17'

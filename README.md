@@ -27,7 +27,7 @@ Das Ziel ist die Konzeptionierung, der Bau und die vollständige Eigenentwicklun
 
 - **Anzeige:** Digitales und analoges Ziffernblatt mit Uhrzeit, Datum, Akkustand und Touch-Steuerung.
 - **Zeitmanagement:** Wecker mit Schlummerfunktion, konfigurierbarer Timer und Stoppuhr mit Rundenzeiten.
-- **Konnektivität:** Bluetooth-Verbindung zum Smartphone für Uhrzeit, Wetter und Temperatur. Dafür gibt es eine [iOS Companion App](companion_app/README.md).
+- **Konnektivität:** Bluetooth-Verbindung zum Smartphone für Uhrzeit, Wetter und Temperatur. ([iOS companion app](companion_app/README.md))
 - **Sensorik und Fitness:** Schrittzähler, Aktivitätsverlauf und digitaler Kompass.
 - **Erweiterung:** Tic-Tac-Toe als Anwendung zur Demonstration der Softwarearchitektur.
 - **Optional:** Herzfrequenzmessung und Schlaftracking bei ausreichender Projektzeit.
