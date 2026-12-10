@@ -1,25 +1,25 @@
 import CoreBluetooth
 import Foundation
 
-/// BLE Vertrag mit der Uhr, Version 1.
-/// Muss zu docs/BLE_Protokoll.md und zu BLEPayload in der Firmware passen.
-/// Alle Mehrbytewerte sind Little Endian und ohne Fuellbytes.
+/// BLE contract with the watch, version 1.
+/// Must match docs/BLE_Protocol.md and BLEPayload in the firmware.
+/// All multi byte values are little endian without padding.
 enum WatchProtocol {
     static let version: UInt8 = 1
 
     static let serviceUUID = CBUUID(string: "EA7067A6-DDF0-49E3-8778-2412095248CF")
-    /// Write: App sendet TimeSyncPayload (6 Bytes).
+    /// Write: app sends TimeSyncPayload (6 bytes).
     static let timeCharacteristicUUID = CBUUID(string: "CC9D0A0E-4589-4373-9FD8-91C939D73452")
-    /// Write: App sendet WeatherPayload (7 Bytes).
+    /// Write: app sends WeatherPayload (7 bytes).
     static let weatherCharacteristicUUID = CBUUID(string: "A3ED5D1C-2030-4D86-B5AD-1293AAA164D4")
-    /// Read und Notify: Uhr meldet WatchStatus (2 Bytes).
+    /// Read and notify: watch reports WatchStatus (2 bytes).
     static let statusCharacteristicUUID = CBUUID(string: "ED0D8D4B-5322-439D-838D-9F847A688C70")
 }
 
 struct TimeSyncPayload: Equatable {
-    /// Sekunden seit 1. Januar 1970, UTC.
+    /// Seconds since 1 January 1970, UTC.
     var unixSeconds: UInt32
-    /// Abstand der lokalen Zeit zu UTC in Minuten, Sommerzeit eingerechnet.
+    /// Offset of local time from UTC in minutes, daylight saving time included.
     var utcOffsetMinutes: Int16
 
     init(unixSeconds: UInt32, utcOffsetMinutes: Int16) {
@@ -41,11 +41,11 @@ struct TimeSyncPayload: Equatable {
 }
 
 struct WeatherPayload: Equatable {
-    /// Temperatur in 0,1 Grad Celsius (215 bedeutet 21,5 Grad).
+    /// Temperature in 0.1 degrees Celsius (215 means 21.5 degrees).
     var temperatureDeciCelsius: Int16
-    /// WMO Wettercode 0 bis 99, wie ihn Open Meteo liefert.
+    /// WMO weather code 0 to 99, as delivered by Open Meteo.
     var wmoCode: UInt8
-    /// Zeitpunkt der Wetterdaten, Sekunden seit 1. Januar 1970, UTC.
+    /// Time of the weather data, seconds since 1 January 1970, UTC.
     var observedUnixSeconds: UInt32
 
     init(temperatureDeciCelsius: Int16, wmoCode: UInt8, observedUnixSeconds: UInt32) {
@@ -72,7 +72,7 @@ struct WeatherPayload: Equatable {
 
 struct WatchStatus: Equatable {
     var protocolVersion: UInt8
-    /// Optional: nil, wenn die Uhr keinen Akkustand kennt (0xFF im Protokoll).
+    /// Optional: nil when the watch does not know its battery level (0xFF in the protocol).
     var batteryPercent: UInt8?
 
     init(protocolVersion: UInt8, batteryPercent: UInt8?) {

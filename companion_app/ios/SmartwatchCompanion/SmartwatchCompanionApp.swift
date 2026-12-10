@@ -12,7 +12,7 @@ struct SmartwatchCompanionApp: App {
 
     private static func makeConnection() -> any WatchConnection {
         #if targetEnvironment(simulator)
-        // Der iOS Simulator hat kein Bluetooth.
+        // The iOS Simulator has no Bluetooth.
         MockWatchConnection()
         #else
         CoreBluetoothWatchConnection()

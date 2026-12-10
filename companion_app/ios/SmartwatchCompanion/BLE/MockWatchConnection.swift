@@ -1,15 +1,15 @@
 import Foundation
 import Observation
 
-/// Mock Uhr fuer iOS Simulator und SwiftUI Previews, dort gibt es kein Bluetooth.
-/// Auf dem echten iPhone ersetzt CoreBluetoothWatchConnection diese Klasse.
+/// Mock watch for the iOS Simulator and SwiftUI previews, which have no Bluetooth.
+/// On a real iPhone, CoreBluetoothWatchConnection replaces this class.
 @MainActor
 @Observable
 final class MockWatchConnection: WatchConnection {
     private(set) var state: ConnectionState = .idle
     private(set) var status: WatchStatus?
 
-    /// Gesendete Pakete, damit man im Simulator und in Tests sieht, was rausging.
+    /// Sent packets, so the simulator and tests can show what went out.
     private(set) var sentTimes: [TimeSyncPayload] = []
     private(set) var sentWeather: [WeatherPayload] = []
 

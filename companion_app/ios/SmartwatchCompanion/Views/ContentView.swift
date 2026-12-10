@@ -11,25 +11,25 @@ struct ContentView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("Uhr") {
+                Section("Watch") {
                     LabeledContent("Status", value: connection.state.label)
                     if let battery = connection.status?.batteryPercent {
-                        LabeledContent("Akku", value: "\(battery) %")
+                        LabeledContent("Battery", value: "\(battery) %")
                     }
                     if isConnected {
-                        Button("Trennen", role: .destructive) { connection.disconnect() }
+                        Button("Disconnect", role: .destructive) { connection.disconnect() }
                     } else {
-                        Button("Uhr suchen") { connection.startScan() }
+                        Button("Find watch") { connection.startScan() }
                             .disabled(connection.state == .scanning || connection.state == .connecting)
                     }
                 }
 
-                Section("Synchronisieren") {
-                    Button("Uhrzeit senden") {
+                Section("Sync") {
+                    Button("Send time") {
                         connection.send(TimeSyncPayload(date: .now, timeZone: .current))
-                        lastAction = "Uhrzeit gesendet"
+                        lastAction = "Time sent"
                     }
-                    Button("Wetter senden (Testdaten)") {
+                    Button("Send weather (test data)") {
                         Task { await sendWeather() }
                     }
                 }
@@ -49,9 +49,9 @@ struct ContentView: View {
         do {
             let weather = try await weatherProvider.currentWeather()
             connection.send(weather)
-            lastAction = "Wetter gesendet"
+            lastAction = "Weather sent"
         } catch {
-            lastAction = "Wetter nicht verfuegbar: \(error.localizedDescription)"
+            lastAction = "Weather unavailable: \(error.localizedDescription)"
         }
     }
 }

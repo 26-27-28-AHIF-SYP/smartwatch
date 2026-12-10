@@ -2,8 +2,8 @@ import CoreBluetooth
 import Foundation
 import Observation
 
-/// Echte BLE Verbindung zur Uhr. Die App ist BLE Central, die Uhr ist Peripheral.
-/// Laeuft nur auf einem echten iPhone, im Simulator wird MockWatchConnection genutzt.
+/// Real BLE connection to the watch. The app is BLE central, the watch is peripheral.
+/// Runs only on a real iPhone, the simulator uses MockWatchConnection.
 @MainActor
 @Observable
 final class CoreBluetoothWatchConnection: NSObject, WatchConnection {
@@ -17,7 +17,7 @@ final class CoreBluetoothWatchConnection: NSObject, WatchConnection {
 
     override init() {
         super.init()
-        // queue nil: alle Delegate Aufrufe kommen auf dem Main Thread.
+        // queue nil: all delegate callbacks arrive on the main thread.
         central = CBCentralManager(delegate: self, queue: nil)
     }
 
@@ -87,7 +87,7 @@ extension CoreBluetoothWatchConnection: @preconcurrency CBCentralManagerDelegate
     }
 
     func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
-        reset(to: .failed(error?.localizedDescription ?? "Verbindung fehlgeschlagen"))
+        reset(to: .failed(error?.localizedDescription ?? "Connection failed"))
     }
 
     func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
@@ -98,7 +98,7 @@ extension CoreBluetoothWatchConnection: @preconcurrency CBCentralManagerDelegate
 extension CoreBluetoothWatchConnection: @preconcurrency CBPeripheralDelegate {
     func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
         guard let service = peripheral.services?.first(where: { $0.uuid == WatchProtocol.serviceUUID }) else {
-            state = .failed("Smartwatch Service nicht gefunden")
+            state = .failed("Smartwatch service not found")
             return
         }
         peripheral.discoverCharacteristics(

@@ -15,7 +15,7 @@ struct WatchProtocolTests {
 
     @Test func timeFromDateUsesWinterOffsetForVienna() throws {
         let vienna = try #require(TimeZone(identifier: "Europe/Vienna"))
-        let date = Date(timeIntervalSince1970: 1_767_225_600) // 1. Januar 2026, 00:00 UTC
+        let date = Date(timeIntervalSince1970: 1_767_225_600) // 1 January 2026, 00:00 UTC
         let payload = TimeSyncPayload(date: date, timeZone: vienna)
         #expect(payload.unixSeconds == 1_767_225_600)
         #expect(payload.utcOffsetMinutes == 60)

@@ -10,18 +10,18 @@ enum ConnectionState: Equatable {
 
     var label: String {
         switch self {
-        case .bluetoothUnavailable: "Bluetooth aus"
-        case .idle: "Nicht verbunden"
-        case .scanning: "Suche Uhr"
-        case .connecting: "Verbinde"
-        case .connected: "Verbunden"
-        case .failed(let reason): "Fehler: \(reason)"
+        case .bluetoothUnavailable: "Bluetooth off"
+        case .idle: "Not connected"
+        case .scanning: "Searching for watch"
+        case .connecting: "Connecting"
+        case .connected: "Connected"
+        case .failed(let reason): "Error: \(reason)"
         }
     }
 }
 
-/// Schnittstelle zwischen Oberflaeche und Bluetooth.
-/// Views kennen nur dieses Protokoll, nie CoreBluetooth direkt.
+/// Interface between the UI and Bluetooth.
+/// Views only know this protocol, never CoreBluetooth directly.
 @MainActor
 protocol WatchConnection: AnyObject {
     var state: ConnectionState { get }

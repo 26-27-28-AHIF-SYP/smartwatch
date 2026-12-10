@@ -4,11 +4,11 @@ protocol WeatherProvider {
     func currentWeather() async throws -> WeatherPayload
 }
 
-/// Feste Testwerte, keine echten Wetterdaten.
-/// Wird spaeter durch einen Provider ersetzt, der Open Meteo mit dem Standort des iPhones abfragt.
+/// Fixed test values, not real weather data.
+/// Will be replaced by a provider that queries Open Meteo with the iPhone's location.
 struct MockWeatherProvider: WeatherProvider {
     func currentWeather() async throws -> WeatherPayload {
-        // WMO Code 2: teilweise bewoelkt.
+        // WMO code 2: partly cloudy.
         WeatherPayload(temperatureCelsius: 21.5, wmoCode: 2, observedAt: .now)
     }
 }
