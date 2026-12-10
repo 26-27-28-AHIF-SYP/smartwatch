@@ -2,7 +2,7 @@ import CoreBluetooth
 import Foundation
 
 /// BLE contract with the watch, version 1.
-/// Must match docs/BLE_Protocol.md and BLEPayload in the firmware.
+/// Must match docs/BleProtocol.md and BLEPayload in the firmware.
 /// All multi byte values are little endian without padding.
 enum WatchProtocol {
     static let version: UInt8 = 1
