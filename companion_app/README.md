@@ -1,6 +1,6 @@
 # iOS Companion App
 
-The app connects to the smartwatch over Bluetooth Low Energy and sends time and weather.
+The app connects to the smartwatch over Bluetooth Low Energy and data.
 The protocol is described in [docs/BLE_Protocol.md](../docs/BLE_Protocol.md).
 
 ## Requirements
