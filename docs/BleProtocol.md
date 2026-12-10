@@ -3,7 +3,6 @@
 **Status:** Draft, protocol version 1. Must be agreed with the firmware side before it is implemented.
 
 This document is the contract between the firmware on the ESP32 S3, the iPhone and the [iOS companion app](../companion_app/README.md).
-It is based on sections 2.5, 3.3 and 6.2 of the [Pflichtenheft](Pflichtenheft/README.md).
 
 ## 1. Overview
 
@@ -93,7 +92,7 @@ Not part of the current milestone. Kept here so the layout is fixed when it is n
 
 ## 6. Proposal for Shared Structs
 
-Proposal for the firmware (see section 6.2 of the [Pflichtenheft](Pflichtenheft/README.md)).
+Proposal for the firmware.
 The BLE layer fills these structs, the UI only reads them.
 `WatchNotification` would be a new shared struct and must be agreed with the UI side.
 
