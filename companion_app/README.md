@@ -20,7 +20,7 @@ Instead, iOS offers the **Apple Notification Center Service (ANCS)** over BLE:
 3. The watch firmware subscribes to ANCS, shows the notification and triggers the vibration motor.
 
 So the app is responsible for pairing and connection, the firmware is responsible for handling ANCS.
-The data the app sends itself (time, status) uses the protocol in [docs/BLE_Protocol.md](../docs/BLE_Protocol.md).
+The data the app sends itself (time, status) uses the protocol in [docs/BleProtocol.md](../docs/BleProtocol.md).
 
 ## Requirements
 
