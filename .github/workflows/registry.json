@@ -1,0 +1,51 @@
+{
+    "everything_paths": [
+        "docs/BleProtocol.md",
+        ".github/workflows/"
+    ],
+    "workflows": [
+        {
+            "id": "simulator",
+            "file": "wf_simulator.yml",
+            "runner": "ubuntu-latest",
+            "paths": [
+                "simulator/",
+                "scripts/"
+            ],
+            "events": [
+                "push",
+                "pull_request",
+                "schedule",
+                "workflow_dispatch"
+            ],
+            "always_events": []
+        },
+        {
+            "id": "swift",
+            "file": "wf_swift.yml",
+            "runner": "macos-15",
+            "paths": [
+                "companion_app/"
+            ],
+            "events": [
+                "push",
+                "pull_request",
+                "schedule",
+                "workflow_dispatch"
+            ],
+            "always_events": []
+        },
+        {
+            "id": "source_policy",
+            "file": "wf_source_policy.yml",
+            "runner": "ubuntu-latest",
+            "paths": [],
+            "events": [
+                "pull_request"
+            ],
+            "always_events": [
+                "pull_request"
+            ]
+        }
+    ]
+}
