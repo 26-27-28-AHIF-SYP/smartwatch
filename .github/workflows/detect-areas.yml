@@ -1,0 +1,210 @@
+name: Detect Areas
+
+# Callable workflow. Triggered only by manager.yml (single door rule).
+# Reads registry.json, computes changed files and emits one boolean per
+# registered workflow id plus JSON maps (flags, runners) for the gate.
+# Adding a workflow: one registry row, one wf_ file, one caller job in
+# manager.yml, one output below.
+
+on:
+  workflow_call:
+    inputs:
+      force_all:
+        description: Run every registered workflow (manual dispatch only)
+        type: boolean
+        default: false
+      areas:
+        description: Manual dispatch override, comma separated workflow ids
+        type: string
+        default: ""
+    outputs:
+      simulator:
+        description: Run wf_simulator.yml
+        value: ${{ jobs.detect.outputs.simulator }}
+      swift:
+        description: Run wf_swift.yml
+        value: ${{ jobs.detect.outputs.swift }}
+      source_policy:
+        description: Run wf_source_policy.yml
+        value: ${{ jobs.detect.outputs.source_policy }}
+      flags:
+        description: JSON map of id to boolean
+        value: ${{ jobs.detect.outputs.flags }}
+      runners:
+        description: JSON map of id to runner label
+        value: ${{ jobs.detect.outputs.runners }}
+
+permissions:
+  contents: read
+
+jobs:
+  detect:
+    name: Detect Areas
+    runs-on: ubuntu-latest
+    outputs:
+      simulator: ${{ steps.areas.outputs.simulator }}
+      swift: ${{ steps.areas.outputs.swift }}
+      source_policy: ${{ steps.areas.outputs.source_policy }}
+      flags: ${{ steps.areas.outputs.flags }}
+      runners: ${{ steps.areas.outputs.runners }}
+    steps:
+      - name: Checkout Repository (full history)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Compute changed files and area flags
+        id: areas
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE_SHA: ${{ github.event.before }}
+          FORCE_ALL: ${{ inputs.force_all }}
+          AREAS_OVERRIDE: ${{ inputs.areas }}
+          REGISTRY: .github/workflows/registry.json
+        run: |
+          set -euo pipefail
+
+          RUN_ALL=false
+          OVERRIDE=""
+          MODE=""
+          DIFF_NOTE=""
+          FILES=()
+
+          case "${EVENT}" in
+            pull_request)
+              git fetch --no-tags origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
+              MODE="diff"
+              DIFF_NOTE="three dot diff origin/${BASE_REF}...HEAD"
+              mapfile -d '' FILES < <(git diff --name-only --no-renames -z "origin/${BASE_REF}...HEAD")
+              ;;
+            push)
+              ZEROS="0000000000000000000000000000000000000000"
+              if [ -z "${BEFORE_SHA}" ]; then
+                RUN_ALL=true; MODE="full"; DIFF_NOTE="before sha is empty"
+              elif [ "${BEFORE_SHA}" = "${ZEROS}" ]; then
+                RUN_ALL=true; MODE="full"; DIFF_NOTE="before sha is all zeros"
+              elif ! git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
+                RUN_ALL=true; MODE="full"; DIFF_NOTE="before sha is missing from history"
+              elif ! git merge-base --is-ancestor "${BEFORE_SHA}" HEAD; then
+                RUN_ALL=true; MODE="full"; DIFF_NOTE="before sha is not an ancestor of head"
+              else
+                MODE="diff"
+                DIFF_NOTE="diff ${BEFORE_SHA:0:7}..HEAD"
+                mapfile -d '' FILES < <(git diff --name-only --no-renames -z "${BEFORE_SHA}" HEAD)
+              fi
+              ;;
+            schedule)
+              RUN_ALL=true; MODE="full"; DIFF_NOTE="scheduled run"
+              ;;
+            workflow_dispatch)
+              OVERRIDE="$(echo "${AREAS_OVERRIDE}" | tr ',' ' ' | xargs || true)"
+              if [ "${FORCE_ALL}" != "true" ] && [ -n "${OVERRIDE}" ]; then
+                MODE="override"; DIFF_NOTE="manual override: ${OVERRIDE}"
+              else
+                RUN_ALL=true; MODE="full"; DIFF_NOTE="manual dispatch runs everything"
+              fi
+              ;;
+            *)
+              RUN_ALL=true; MODE="full"; DIFF_NOTE="unknown event ${EVENT}"
+              ;;
+          esac
+
+          # Unknown ids in a manual override are an error, not a silent skip.
+          if [ "${MODE}" = "override" ]; then
+            for want in ${OVERRIDE}; do
+              jq -e --arg id "${want}" '.workflows | map(.id) | index($id)' "${REGISTRY}" >/dev/null \
+                || { echo "error: unknown area id in override: ${want}"; exit 1; }
+            done
+          fi
+
+          matches_prefix() {
+            # $1 file, remaining args: rules. Trailing slash means directory prefix, else exact file.
+            local f="$1"; shift
+            local p
+            for p in "$@"; do
+              if [[ "${p}" == */ ]]; then
+                [[ "${f}" == "${p}"* ]] && { echo "${p}"; return 0; }
+              else
+                [[ "${f}" == "${p}" ]] && { echo "${p}"; return 0; }
+              fi
+            done
+            return 1
+          }
+
+          mapfile -t EVERYTHING < <(jq -r '.everything_paths[]' "${REGISTRY}")
+
+          EVERYTHING_HIT=""
+          for f in "${FILES[@]}"; do
+            if hit="$(matches_prefix "${f}" "${EVERYTHING[@]}")"; then
+              EVERYTHING_HIT="${f} (rule ${hit})"
+              break
+            fi
+          done
+
+          FLAGS="{}"
+          RUNNERS="{}"
+          TABLE=""
+
+          while IFS= read -r id; do
+            runner="$(jq -r --arg id "${id}" '.workflows[] | select(.id==$id) | .runner' "${REGISTRY}")"
+            mapfile -t paths < <(jq -r --arg id "${id}" '.workflows[] | select(.id==$id) | .paths[]' "${REGISTRY}")
+            applicable="$(jq -r --arg id "${id}" --arg ev "${EVENT}" '.workflows[] | select(.id==$id) | (.events | index($ev)) != null' "${REGISTRY}")"
+            always="$(jq -r --arg id "${id}" --arg ev "${EVENT}" '.workflows[] | select(.id==$id) | ((.always_events | index($ev)) != null) or ((.always_events | index("*")) != null)' "${REGISTRY}")"
+
+            flag=false
+            reason="no matching path"
+            if [ "${applicable}" != "true" ]; then
+              reason="not applicable for event ${EVENT}"
+            elif [ "${MODE}" = "override" ]; then
+              if [[ " ${OVERRIDE} " == *" ${id} "* ]]; then
+                flag=true; reason="manual override"
+              else
+                reason="not in manual override"
+              fi
+            elif [ "${RUN_ALL}" = "true" ]; then
+              flag=true; reason="run everything: ${DIFF_NOTE}"
+            elif [ -n "${EVERYTHING_HIT}" ]; then
+              flag=true; reason="everything rule: ${EVERYTHING_HIT}"
+            elif [ "${always}" = "true" ]; then
+              flag=true; reason="always on for ${EVENT}"
+            else
+              for f in "${FILES[@]}"; do
+                if [ "${#paths[@]}" -gt 0 ] && hit="$(matches_prefix "${f}" "${paths[@]}")"; then
+                  flag=true; reason="path ${f} (rule ${hit})"
+                  break
+                fi
+              done
+              if [ "${flag}" = "false" ] && [ "${#FILES[@]}" -eq 0 ]; then
+                reason="empty diff"
+              fi
+            fi
+
+            echo "${id}=${flag}" >> "${GITHUB_OUTPUT}"
+            FLAGS="$(jq -c --arg id "${id}" --argjson v "${flag}" '. + {($id): $v}' <<< "${FLAGS}")"
+            RUNNERS="$(jq -c --arg id "${id}" --arg v "${runner}" '. + {($id): $v}' <<< "${RUNNERS}")"
+            TABLE+="| ${id} | ${runner} | ${flag} | ${reason} |"$'\n'
+          done < <(jq -r '.workflows[].id' "${REGISTRY}")
+
+          echo "flags=${FLAGS}" >> "${GITHUB_OUTPUT}"
+          echo "runners=${RUNNERS}" >> "${GITHUB_OUTPUT}"
+
+          {
+            echo "### Detect Areas"
+            echo ""
+            echo "Event: \`${EVENT}\`. Mode: \`${MODE}\`. Basis: ${DIFF_NOTE}."
+            echo "Changed files: ${#FILES[@]}"
+            echo ""
+            echo "| Workflow | Runner | Run | Reason |"
+            echo "| :--- | :--- | :---: | :--- |"
+            printf '%s' "${TABLE}"
+            if [ "${#FILES[@]}" -gt 0 ]; then
+              echo ""
+              echo "<details><summary>Changed files (first 50)</summary>"
+              echo ""
+              printf '%s\n' "${FILES[@]:0:50}" | sed 's/^/* /'
+              echo ""
+              echo "</details>"
+            fi
+          } >> "${GITHUB_STEP_SUMMARY}"
