@@ -2,7 +2,7 @@
 
 **Status:** Draft, protocol version 1. Must be agreed with the firmware side before it is implemented.
 
-This document is the contract between the firmware on the ESP32 S3, the iPhone and the [iOS companion app](../companion_app/README.md).
+This document is the contract between the firmware on the ESP32 S3, the iPhone and the [iOS companion app](../companionApp/README.md).
 
 ## 1. Overview
 
