@@ -1,0 +1,192 @@
+name: Smartwatch CI
+
+# Single door: this is the ONLY workflow file with event triggers.
+# Every other workflow is callable (workflow_call) and is registered in
+# registry.json. Recipe for a new check: one registry row, one wf_ file,
+# one output in detect_areas.yml, one caller job here, one needs entry in ci_gate.
+# Branch protection requires only the job named CI Gate.
+
+on:
+    push:
+        branches:
+            - develop
+            - main
+    pull_request:
+        branches:
+            - develop
+            - main
+    schedule:
+        - cron: "17 4 * * 1"
+    workflow_dispatch:
+        inputs:
+            force_all:
+                description: Run every registered workflow
+                type: boolean
+                default: false
+            areas:
+                description: Override, comma separated workflow ids (empty runs everything)
+                type: string
+                default: ""
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+
+permissions:
+    contents: read
+
+jobs:
+    policy_guard:
+        name: Policy Guard
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout Repository
+              uses: actions/checkout@v4
+
+            - name: Enforce single door and registry rules
+              shell: bash
+              run: |
+                  set -euo pipefail
+                  DIR=".github/workflows"
+                  REGISTRY="${DIR}/registry.json"
+                  FAIL=0
+
+                  registered_files="$(jq -r '.workflows[].file' "${REGISTRY}")"
+
+                  for path in "${DIR}"/*.yml "${DIR}"/*.yaml; do
+                    [ -e "${path}" ] || continue
+                    base="$(basename "${path}")"
+
+                    if [ "${base}" != "manager.yml" ]; then
+                      # Rule 1: no event triggers outside manager.yml (workflow_call is allowed).
+                      triggers="$(yq -r '(.on // .true // []) | ((select(tag == "!!map") | keys | .[]), (select(tag == "!!seq") | .[]), (select(tag == "!!str") | .))' "${path}" | grep -v '^workflow_call$' || true)"
+                      if [ -n "${triggers}" ]; then
+                        echo "error: ${base} declares event triggers: $(echo "${triggers}" | tr '\n' ' ')"
+                        FAIL=1
+                      fi
+                    fi
+
+                    case "${base}" in
+                      wf_*)
+                        # Rule 2: wf_ files must be callable.
+                        if [ "$(yq -r '(.on // .true // {}) | select(tag == "!!map") | has("workflow_call")' "${path}")" != "true" ]; then
+                          echo "error: ${base} has no workflow_call trigger"
+                          FAIL=1
+                        fi
+                        # Rule 3: wf_ files must be registered.
+                        if ! grep -qx "${base}" <<< "${registered_files}"; then
+                          echo "error: ${base} is not registered in registry.json"
+                          FAIL=1
+                        fi
+                        ;;
+                    esac
+                  done
+
+                  # Registry rows must point to existing files.
+                  for file in ${registered_files}; do
+                    if [ ! -f "${DIR}/${file}" ]; then
+                      echo "error: registry.json lists ${file} but the file does not exist"
+                      FAIL=1
+                    fi
+                  done
+
+                  if [ "${FAIL}" -ne 0 ]; then
+                    echo "Policy guard failed."
+                    exit 1
+                  fi
+                  echo "Policy guard passed."
+
+    detect:
+        name: Detect Areas
+        uses: ./.github/workflows/detect_areas.yml
+        with:
+            force_all: ${{ github.event_name == 'workflow_dispatch' && inputs.force_all == true }}
+            areas: ${{ inputs.areas || '' }}
+
+    simulator:
+        name: Simulator
+        needs: detect
+        if: needs.detect.outputs.simulator == 'true'
+        uses: ./.github/workflows/wf_simulator.yml
+        with:
+            runner: ${{ fromJSON(needs.detect.outputs.runners).simulator }}
+        secrets: inherit
+
+    swift:
+        name: Swift
+        needs: detect
+        if: needs.detect.outputs.swift == 'true'
+        uses: ./.github/workflows/wf_swift.yml
+        with:
+            runner: ${{ fromJSON(needs.detect.outputs.runners).swift }}
+        secrets: inherit
+
+    source_policy:
+        name: Source Policy
+        needs: detect
+        if: needs.detect.outputs.source_policy == 'true'
+        uses: ./.github/workflows/wf_source_policy.yml
+        with:
+            runner: ${{ fromJSON(needs.detect.outputs.runners).source_policy }}
+        secrets: inherit
+
+    ci_gate:
+        name: CI Gate
+        if: always()
+        needs: [policy_guard, detect, simulator, swift, source_policy]
+        runs-on: ubuntu-latest
+        steps:
+            - name: Evaluate needs against detected flags
+              shell: bash
+              env:
+                  NEEDS: ${{ toJSON(needs) }}
+                  FLAGS: ${{ needs.detect.outputs.flags }}
+              run: |
+                  set -uo pipefail
+                  FAIL=0
+                  TABLE=""
+
+                  result_of() { jq -r --arg id "$1" '.[$id].result // "missing"' <<< "${NEEDS}"; }
+
+                  guard="$(result_of policy_guard)"
+                  detect="$(result_of detect)"
+
+                  if [ "${guard}" != "success" ]; then
+                    echo "error: policy_guard result is ${guard}"
+                    FAIL=1
+                  fi
+
+                  if [ "${detect}" != "success" ] || [ -z "${FLAGS}" ]; then
+                    echo "error: detect result is ${detect} (flags: ${FLAGS:-empty})"
+                    FAIL=1
+                    FLAGS="{}"
+                  fi
+
+                  for id in $(jq -r 'keys[]' <<< "${FLAGS}"); do
+                    needed="$(jq -r --arg id "${id}" '.[$id]' <<< "${FLAGS}")"
+                    result="$(result_of "${id}")"
+                    if [ "${result}" = "missing" ]; then
+                      verdict="FAIL (no caller job and needs entry)"
+                      FAIL=1
+                    elif [ "${needed}" = "true" ]; then
+                      if [ "${result}" = "success" ]; then verdict="ok"; else verdict="FAIL (needed, result ${result})"; FAIL=1; fi
+                    else
+                      if [ "${result}" = "skipped" ] || [ "${result}" = "success" ]; then verdict="ok"; else verdict="FAIL (not needed, result ${result})"; FAIL=1; fi
+                    fi
+                    TABLE+="| ${id} | ${needed} | ${result} | ${verdict} |"$'\n'
+                  done
+
+                  if [ "${FAIL}" -eq 0 ]; then VERDICT="PASS"; else VERDICT="FAIL"; fi
+
+                  {
+                    echo "### CI Gate: ${VERDICT}"
+                    echo ""
+                    echo "Policy guard: ${guard}. Detect: ${detect}."
+                    echo ""
+                    echo "| Workflow | Needed | Result | Verdict |"
+                    echo "| :--- | :---: | :--- | :--- |"
+                    printf '%s' "${TABLE}"
+                  } >> "${GITHUB_STEP_SUMMARY}"
+
+                  echo "CI Gate verdict: ${VERDICT}"
+                  exit "${FAIL}"
