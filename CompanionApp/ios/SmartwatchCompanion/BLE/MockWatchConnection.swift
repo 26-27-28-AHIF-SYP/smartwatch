@@ -28,13 +28,13 @@ final class MockWatchConnection: WatchConnection {
         status = nil
     }
 
-    func send(_ time: TimeSyncPayload) {
-        guard state == .connected else { return }
+    func send(_ time: TimeSyncPayload) async throws {
+        guard state == .connected else { throw WatchConnectionError.notConnected }
         sentTimes.append(time)
     }
 
-    func send(_ weather: WeatherPayload) {
-        guard state == .connected else { return }
+    func send(_ weather: WeatherPayload) async throws {
+        guard state == .connected else { throw WatchConnectionError.notConnected }
         sentWeather.append(weather)
     }
 }
