@@ -1,23 +1,23 @@
-name: Smartwatch CI
+name: Simulator Build and Smoke Test
+
+# Callable workflow. Triggered only by manager.yml (single door rule).
+# No own concurrency: the entry workflow owns it.
 
 on:
-  push:
-    branches:
-      - develop
-      - main
-  pull_request:
-    branches:
-      - develop
-      - main
+  workflow_call:
+    inputs:
+      runner:
+        description: Runner label passed by manager.yml (registry.json)
+        type: string
+        required: true
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+permissions:
+  contents: read
 
 jobs:
   build-and-test:
     name: Build Simulator & Smoke Test
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.runner }}
 
     steps:
       - name: Checkout Repository
