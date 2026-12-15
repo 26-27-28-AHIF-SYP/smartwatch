@@ -1,7 +1,7 @@
 name: Companion App Build (Swift)
 
 # Callable workflow. Triggered only by manager.yml (single door rule).
-# Issue 86: manager.yml only skips this workflow when no companion_app path
+# Issue 86: manager.yml only skips this workflow when no CompanionApp path
 # changed, and CI Gate fails whenever a needed run did not succeed. So green
 # for Swift changes always means a Swift build really ran.
 
@@ -50,7 +50,7 @@ jobs:
             exit 0
           fi
 
-          PROJECT="companion_app/ios/SmartwatchCompanion.xcodeproj"
+          PROJECT="CompanionApp/ios/SmartwatchCompanion.xcodeproj"
           if [ ! -d "${PROJECT}" ]; then
             echo "error: Swift sources exist but ${PROJECT} is missing."
             echo "Refusing to report green without a build (issue 86)."
