@@ -1,0 +1,72 @@
+name: Companion App Build (Swift)
+
+# Callable workflow. Triggered only by manager.yml (single door rule).
+# Issue 86: manager.yml only skips this workflow when no companion_app path
+# changed, and CI Gate fails whenever a needed run did not succeed. So green
+# for Swift changes always means a Swift build really ran.
+
+on:
+  workflow_call:
+    inputs:
+      runner:
+        description: Runner label passed by manager.yml (registry.json)
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  swift_build:
+    name: Companion App Build (Swift)
+    runs-on: ${{ inputs.runner }}
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Select newest installed Xcode
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The project uses objectVersion 77 (synchronized groups), which needs Xcode 16 or newer.
+          # No third party action: pick the newest Xcode present on the runner image.
+          XCODE_APP="$(ls -d /Applications/Xcode*.app | sort -V | tail -n 1)"
+          echo "Selecting: ${XCODE_APP}"
+          sudo xcode-select -switch "${XCODE_APP}/Contents/Developer"
+          xcodebuild -version
+          swift --version
+
+      - name: Build Swift sources (issue 86)
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          SWIFT_COUNT="$(git ls-files '*.swift' | wc -l | tr -d ' ')"
+          echo "Swift sources tracked in this ref: ${SWIFT_COUNT}"
+
+          if [ "${SWIFT_COUNT}" -eq 0 ]; then
+            echo "No Swift sources in this ref. Nothing to build. Explicit pass."
+            exit 0
+          fi
+
+          PROJECT="companion_app/ios/SmartwatchCompanion.xcodeproj"
+          if [ ! -d "${PROJECT}" ]; then
+            echo "error: Swift sources exist but ${PROJECT} is missing."
+            echo "Refusing to report green without a build (issue 86)."
+            exit 1
+          fi
+
+          # Compiles the app target AND the unit test target for the iOS Simulator.
+          # No simulator boot and no signing needed, so this stays fast and stable.
+          xcodebuild build-for-testing \
+            -project "${PROJECT}" \
+            -scheme SmartwatchCompanion \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "${RUNNER_TEMP}/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+
+          # Evidence that the build really produced a product.
+          test -d "${RUNNER_TEMP}/DerivedData/Build/Products/Debug-iphonesimulator/SmartwatchCompanion.app"
+          echo "Companion app and test target compiled successfully."

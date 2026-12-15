@@ -1,12 +1,24 @@
-name: 'Check source branch'
+name: Check source branch
 
-on: 
-  pull_request:
-    types: [opened, synchronize, reopened]
+# Callable workflow. Triggered only by manager.yml (single door rule).
+# Rule: only develop may merge into main. Exception: pull requests that
+# change only workflow files.
+
+on:
+  workflow_call:
+    inputs:
+      runner:
+        description: Runner label passed by manager.yml (registry.json)
+        type: string
+        required: true
+
+permissions:
+  contents: read
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    name: Check source branch
+    runs-on: ${{ inputs.runner }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -15,13 +27,15 @@ jobs:
 
       - name: Check if only workflows changed
         id: changes
+        env:
+          BASE_REF: ${{ github.base_ref }}
         run: |
           # Get list of changed files between base and head
-          CHANGED_FILES=$(git diff --name-only origin/${{ github.base_ref }}...HEAD)
-          
+          CHANGED_FILES=$(git diff --name-only "origin/${BASE_REF}...HEAD")
+
           echo "Changed files:"
           echo "$CHANGED_FILES"
-          
+
           # Check if ALL changed files are in .github/workflows/
           ONLY_WORKFLOWS=true
           while IFS= read -r file; do
@@ -30,13 +44,13 @@ jobs:
               break
             fi
           done <<< "$CHANGED_FILES"
-          
-          echo "only_workflows=$ONLY_WORKFLOWS" >> $GITHUB_OUTPUT
+
+          echo "only_workflows=$ONLY_WORKFLOWS" >> "$GITHUB_OUTPUT"
 
       - name: Validate source branch
         if: >
-          github.base_ref == 'main' && 
-          github.head_ref != 'develop' && 
+          github.base_ref == 'main' &&
+          github.head_ref != 'develop' &&
           steps.changes.outputs.only_workflows != 'true'
         run: |
           echo "Only 'develop' may merge into 'main'"
