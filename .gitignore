@@ -11,6 +11,9 @@ cmake-build-release/
 *.pdb
 *.ilk
 
+# Simulator runtime settings, written by simulator/src/watch_ui.cpp
+simulator/watch_prefs.bin
+
 # PlatformIO (For ESP32 Firmware later)
 .pio/
 .pioenvs/
@@ -34,6 +37,3 @@ desktop.ini
 # Fetched at setup time by scripts/bootstrap.ps1 — never commit the source.
 simulator/lvgl/
 simulator/FreeRTOS/
-
-# Simulator runtime settings, written by simulator/src/watch_ui.cpp
-simulator/watch_prefs.bin
