@@ -25,7 +25,7 @@
             "file": "wf_swift.yml",
             "runner": "macos-15",
             "paths": [
-                "companion_app/"
+                "CompanionApp/"
             ],
             "events": [
                 "push",
